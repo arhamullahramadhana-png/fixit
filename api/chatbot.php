@@ -19,7 +19,7 @@ if (!is_string($token) || !hash_equals(csrf_token(), $token)) {
 }
 
 $userId = is_logged_in() ? (int) current_user()['id'] : null;
-$chatbot = new Chatbot($repo, $engine, $userId);
+$chatbot = new Chatbot($repo, $engine, $userId, $aiFallback);
 
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {

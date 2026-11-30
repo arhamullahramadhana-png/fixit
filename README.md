@@ -50,7 +50,7 @@ Pengguna sering tidak mengetahui penyebab kerusakan pada laptop atau komputernya
 - **Umpan balik diagnosis**: tandai hasil sebagai *tepat* atau *kurang tepat* beserta catatan, bahkan tanpa login.
 - **Ringkasan diagnosis**: cetak atau salin ringkasan untuk dikirim ke teknisi.
 - **Artikel panduan perbaikan**: panduan per kategori dengan gambar.
-- **Chatbot konsultasi kerusakan**: menanyakan gejala tambahan secara bertahap.
+- **Chatbot konsultasi kerusakan**: menanyakan gejala tambahan secara bertahap, dengan fallback AI opsional untuk pesan yang tidak dikenali basis aturan.
 
 ### Admin
 - CRUD kategori, gejala, penyebab, aturan, solusi, dan artikel.
@@ -75,6 +75,7 @@ Agar proyek terkendali, tahap awal dibatasi pada:
 | Server lokal | XAMPP (Apache + MySQL) |
 | Metode diagnosis | Rule-based dengan *certainty factor* |
 | Chatbot | Pencocokan kata kunci dan sinonim terhadap tabel gejala |
+| Fallback AI (opsional) | Google Gemini REST API (`generateContent`) via cURL |
 
 ## Struktur Folder
 
@@ -93,6 +94,7 @@ fixit/
 │   └── classes/
 │       ├── Repository.php
 │       ├── DiagnosisEngine.php
+│       ├── AiFallback.php
 │       └── Chatbot.php
 ├── pages/
 │   ├── diagnosis.php
@@ -124,7 +126,8 @@ fixit/
 │   └── img/
 ├── database/
 │   ├── fixit.sql
-│   └── migrasi_umpan_balik.sql
+│   ├── migrasi_umpan_balik.sql
+│   └── migrasi_ai_fallback.sql
 ├── docs/
 │   ├── laporan-proyek.md
 │   ├── pengujian-blackbox.md
@@ -193,7 +196,7 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 2. **Pemilihan pertanyaan lanjutan**: pilih gejala yang paling membedakan antarpenyebab kandidat.
 3. **Kriteria berhenti**: skor teratas melewati ambang batas atau jumlah pertanyaan mencapai batas (misalnya 5).
 4. **Hasil**: tampilkan penyebab teratas dan solusi awal.
-5. **Fallback**: jika input tidak dikenali, tampilkan pilihan kategori dan catat ke `chat_logs` dengan `dikenali = 0` untuk ditinjau admin.
+5. **Fallback**: jika input tidak dikenali, chatbot mencoba menjawab lewat AI (bila `GEMINI_API_KEY` diatur). Jawaban AI hanya ditambahkan ke percakapan dan tidak mengubah gejala atau hasil diagnosis. Bila AI nonaktif/gagal, tampilkan pesan fallback lama. Semua kasus dicatat ke `chat_logs` dengan `dikenali = 0` dan penanda `sumber` (`aturan` atau `ai`) untuk ditinjau admin.
 
 ## Rancangan Database
 
@@ -211,7 +214,7 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 | `diagnosis_results` | diagnosis_id, cause_id, skor, urutan |
 | `diagnosis_feedback` | diagnosis_id, user_id, penilaian, catatan, waktu |
 | `articles` | id, category_id, judul, isi, gambar |
-| `chat_logs` | id, user_id, pesan, balasan, dikenali (0/1), waktu |
+| `chat_logs` | id, user_id, pesan, balasan, dikenali (0/1), sumber (`aturan`/`ai`), waktu |
 
 ## Struktur Halaman
 
@@ -240,6 +243,22 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
    ```
 5. Akses website di `http://localhost/fixit`.
 
+### Fallback AI (opsional)
+
+Chatbot tetap berjalan tanpa AI. Untuk mengaktifkan fallback Gemini:
+
+1. Buat API key di [Google AI Studio](https://aistudio.google.com/).
+2. Set environment variable sebelum menjalankan Apache/PHP:
+   - `GEMINI_API_KEY` — wajib, kunci API Gemini.
+   - `GEMINI_MODEL` — opsional, default `gemini-flash-latest`.
+3. Muat ulang halaman chatbot. Bila key kosong, timeout, atau kuota habis, chatbot otomatis memakai fallback lama.
+
+Di XAMPP Windows, environment variable dapat diatur lewat System Properties atau konfigurasi virtual host. Jangan menulis API key langsung di kode atau meng-commit-nya ke git.
+
+Jika fallback tidak aktif, pastikan ekstensi `curl` ada di `php.ini`. Bila muncul error SSL, arahkan `curl.cainfo` ke berkas sertifikat CA.
+
+Pesan yang tidak dikenali akan dikirim ke Google Gemini untuk dijawab. Jangan mengetik data pribadi atau rahasia ke chatbot.
+
 ### Akun contoh
 
 | Peran | Email | Kata sandi |
@@ -258,6 +277,12 @@ mysql -u root fixit < database/migrasi_umpan_balik.sql
 ```
 
 Atau impor `database/migrasi_umpan_balik.sql` melalui phpMyAdmin. Mengimpor ulang `database/fixit.sql` juga bisa, tetapi akan menghapus seluruh data yang sudah ada.
+
+Jika database dibuat sebelum fitur fallback AI ditambahkan, jalankan juga:
+
+```bash
+mysql -u root fixit < database/migrasi_ai_fallback.sql
+```
 
 ## Dokumentasi
 
@@ -292,3 +317,4 @@ Atau impor `database/migrasi_umpan_balik.sql` melalui phpMyAdmin. Mengimpor ulan
 - Hasil FIXIT adalah **perkiraan awal**, bukan diagnosis pasti.
 - Solusi berisiko (membuka casing, baterai menggembung, bau terbakar, percikan listrik) harus disertai peringatan agar pengguna berhenti dan menghubungi teknisi.
 - Seluruh isi basis aturan dan solusi sebaiknya divalidasi oleh teknisi atau dosen sebelum dipublikasikan.
+- Pesan chatbot yang tidak dikenali dapat dikirim ke layanan AI Gemini untuk dijawab; hindari menulis data pribadi atau rahasia.

@@ -29,7 +29,7 @@ $logs = $repo->unrecognizedLogs(200);
 admin_header(
     'Log chatbot',
     'log_chat.php',
-    'Pesan yang belum dikenali chatbot. Tinjau untuk memperkaya kata kunci gejala.'
+    'Pesan yang belum dikenali chatbot. Tinjau untuk memperkaya kata kunci gejala; balasan dari fallback AI ditandai.'
 );
 ?>
 
@@ -43,6 +43,7 @@ admin_header(
                     <th>Waktu</th>
                     <th>Pengguna</th>
                     <th>Pesan</th>
+                    <th>Sumber</th>
                     <th>Balasan bot</th>
                     <th>Aksi</th>
                 </tr>
@@ -53,6 +54,13 @@ admin_header(
                         <td class="nowrap small"><?= e(format_tanggal($log['waktu'], true)) ?></td>
                         <td class="small"><?= e($log['nama'] ?? 'Tamu') ?></td>
                         <td style="max-width:280px"><?= e($log['pesan']) ?></td>
+                        <td>
+                            <?php if (($log['sumber'] ?? 'aturan') === 'ai'): ?>
+                                <span class="badge badge-ai">AI</span>
+                            <?php else: ?>
+                                <span class="badge badge-neutral">Aturan</span>
+                            <?php endif; ?>
+                        </td>
                         <td style="max-width:280px" class="small muted"><?= e(excerpt((string) $log['balasan'], 90)) ?></td>
                         <td>
                             <div class="actions">

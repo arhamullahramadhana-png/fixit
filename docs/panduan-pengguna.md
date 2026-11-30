@@ -5,6 +5,7 @@
 1. Jalankan **Apache** dan **MySQL** dari XAMPP.
 2. Pastikan database `fixit` sudah diimpor dari `database/fixit.sql`.
 3. Buka `http://localhost/fixit` di browser.
+4. (Opsional) Atur environment variable `GEMINI_API_KEY` untuk mengaktifkan fallback AI chatbot. Detailnya ada di README.
 
 Jika aplikasi dipasang di folder lain, sesuaikan URL dan konfigurasi di `config/database.php`.
 
@@ -36,7 +37,7 @@ Hasil menampilkan maksimal tiga penyebab, skor kepastian, solusi bertahap, dan a
 3. Jawab pertanyaan lanjutan dengan **Ya**, **Tidak**, atau **Tidak tahu**.
 4. Setelah cukup, chatbot menampilkan kemungkinan penyebab dan solusi awal.
 
-Jika pesan tidak dikenali, pilih kategori yang muncul atau gunakan halaman diagnosis.
+Jika pesan tidak dikenali, chatbot dapat menjawab lewat asisten AI Gemini (bila admin mengaktifkannya). Jawaban AI adalah perkiraan awal dan tidak mengubah gejala yang tercatat. Anda tetap bisa memilih kategori yang muncul atau menggunakan halaman diagnosis.
 
 ### 2.4 Riwayat Diagnosis
 
@@ -97,7 +98,7 @@ Mengelola artikel: kategori, judul, slug, isi HTML sederhana, dan gambar utama (
 
 ### 3.8 Log Chatbot
 
-Menampilkan pesan yang tidak dikenali chatbot. Gunakan daftar ini untuk menambah kata kunci atau gejala baru.
+Menampilkan pesan yang tidak dikenali chatbot. Kolom **Sumber** menandai balasan dari basis aturan atau fallback AI. Gunakan daftar ini untuk menambah kata kunci atau gejala baru.
 
 ### 3.9 Umpan Balik
 
@@ -123,6 +124,12 @@ mysql -u root fixit < database/migrasi_umpan_balik.sql
 
 Atau impor file tersebut melalui phpMyAdmin.
 
+Jika database dibuat sebelum fitur fallback AI ditambahkan, jalankan juga:
+
+```bash
+mysql -u root fixit < database/migrasi_ai_fallback.sql
+```
+
 ## 6. Masalah Umum
 
 | Masalah | Solusi |
@@ -130,6 +137,7 @@ Atau impor file tersebut melalui phpMyAdmin.
 | Koneksi database gagal | Pastikan MySQL berjalan dan database `fixit` sudah diimpor |
 | Halaman admin menolak akses | Login dengan akun berperan `admin` |
 | Chatbot tidak mengenali gejala | Tambahkan kata kunci pada menu admin > Gejala |
+| Chatbot tidak menjawab lewat AI | Pastikan `GEMINI_API_KEY` sudah diatur dan kuota Gemini masih tersedia; chatbot otomatis memakai fallback lama |
 | Hasil diagnosis kosong | Pilih lebih banyak gejala yang relevan |
 | Umpan balik gagal dikirim | Muat ulang halaman agar token sesi diperbarui |
 | Gambar artikel tidak muncul | Pastikan folder `assets/img` dapat ditulis dan format gambar didukung |

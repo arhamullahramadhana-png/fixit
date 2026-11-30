@@ -1269,6 +1269,7 @@ hr {
 .risk-tinggi { background: var(--risk-tinggi-bg); color: var(--risk-tinggi); border-color: #fecdca; }
 .badge-neutral { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
 .badge-green { background: var(--risk-rendah-bg); color: var(--risk-rendah); border-color: #a6f4c5; }
+.badge-ai { background: var(--primary-soft); color: var(--primary-dark); border-color: #bae6fd; }
 
 .score-block {
     padding: 0 1.4rem 1.1rem;
@@ -1644,6 +1645,20 @@ hr {
     color: #fff;
     border-top-left-radius: 14px;
     border-top-right-radius: 4px;
+}
+
+.bubble-ai-label {
+    display: block;
+    width: fit-content;
+    margin-bottom: .35rem;
+    padding: .1rem .45rem;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
 }
 
 .quick-replies {

@@ -21,7 +21,8 @@ class Chatbot
     public function __construct(
         private Repository $repo,
         private DiagnosisEngine $engine,
-        private ?int $userId
+        private ?int $userId,
+        private ?AiFallback $ai = null
     ) {
         foreach ($this->repo->allSymptoms(true) as $symptom) {
             $this->symptoms[(int) $symptom['id']] = $symptom;
@@ -138,14 +139,37 @@ class Chatbot
         $this->state['pending'] = null;
 
         if (!$dikenali) {
-            $balasan = 'Maaf, saya belum mengenali gejala itu. Pilih kategori di bawah atau tulis dengan kata lain.';
-            $this->addBot($balasan, $this->categoryQuickReplies());
-            $this->repo->logChat($this->userId, $pesan, $balasan, false);
-            $this->save();
-            return $this->payload();
+            return $this->fallback($pesan);
         }
 
         return $this->lanjut($pesan);
+    }
+
+    /**
+     * Tangani pesan yang tidak dikenali basis aturan.
+     *
+     * Bila AI fallback aktif dan berhasil, jawabannya hanya ditambahkan ke
+     * percakapan; state gejala, pertanyaan lanjutan, dan hasil diagnosis
+     * tidak diubah. Bila AI gagal, tampilkan fallback lama.
+     */
+    private function fallback(string $pesan): array
+    {
+        $jawaban = $this->ai?->jawab($pesan);
+
+        if ($jawaban !== null && $jawaban !== '') {
+            $balasan = $jawaban
+                . "\n\nIni perkiraan awal dari asisten AI, bukan diagnosis pasti. "
+                . 'Pilih kategori di bawah bila ingin melanjutkan konsultasi berbasis gejala.';
+            $this->addBot($balasan, $this->categoryQuickReplies(), 'ai');
+            $this->repo->logChat($this->userId, $pesan, $balasan, false, 'ai');
+        } else {
+            $balasan = 'Maaf, saya belum mengenali gejala itu. Pilih kategori di bawah atau tulis dengan kata lain.';
+            $this->addBot($balasan, $this->categoryQuickReplies());
+            $this->repo->logChat($this->userId, $pesan, $balasan, false);
+        }
+
+        $this->save();
+        return $this->payload();
     }
 
     /** Pengguna memilih langsung satu gejala dari tombol pilihan. */
@@ -453,9 +477,14 @@ class Chatbot
         $this->state['messages'][] = ['from' => 'user', 'text' => $teks, 'quick' => []];
     }
 
-    private function addBot(string $teks, array $quick = []): void
+    private function addBot(string $teks, array $quick = [], string $sumber = 'aturan'): void
     {
-        $this->state['messages'][] = ['from' => 'bot', 'text' => $teks, 'quick' => $quick];
+        $this->state['messages'][] = [
+            'from'   => 'bot',
+            'text'   => $teks,
+            'quick'  => $quick,
+            'sumber' => $sumber,
+        ];
     }
 
     private function categoryQuickReplies(): array

@@ -51,7 +51,7 @@ Dokumen ini mencatat skenario pengujian fungsional FIXIT beserta hasil aktualnya
 | 24 | Artikel | Membuka detail artikel | Isi artikel dan gambar tampil | HTTP 200 | Lulus |
 | 25 | Chatbot | Membuka halaman chatbot | Pesan sambutan muncul | HTTP 200, pesan awal tampil | Lulus |
 | 26 | Chatbot | Mengirim "laptop menyala tapi layar hitam dan kipas berputar" | Gejala dikenali dan pertanyaan lanjutan muncul | 2 gejala dikenali, chatbot melanjutkan pertanyaan | Lulus |
-| 27 | Chatbot | Mengirim pesan yang tidak dikenali | Fallback kategori tampil dan pesan dicatat | Pesan fallback tampil, log `dikenali = 0` | Lulus |
+| 27 | Chatbot | Mengirim pesan yang tidak dikenali (fallback AI nonaktif) | Fallback kategori tampil dan pesan dicatat | Pesan fallback tampil, log `dikenali = 0` | Lulus |
 | 28 | Admin | Membuka seluruh menu admin | Dashboard, kategori, gejala, penyebab, aturan, solusi, artikel, log, umpan balik tampil | HTTP 200 untuk 9 halaman | Lulus |
 | 29 | Admin | Menambah, mengubah, dan menghapus data | Data tersimpan/berubah/terhapus | CRUD berjalan, konfirmasi hapus tampil | Lulus |
 | 30 | Admin | Membuka rekap umpan balik | Statistik dan tabel feedback tampil | HTTP 200, data feedback tampil | Lulus |

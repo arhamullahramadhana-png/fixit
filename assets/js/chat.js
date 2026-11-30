@@ -39,7 +39,11 @@
         var wrap = el('div', 'msg msg-' + msg.from);
         var avatar = el('span', 'msg-avatar', msg.from === 'bot' ? 'F' : 'A');
         avatar.setAttribute('aria-hidden', 'true');
-        var bubble = el('div', 'bubble', msg.text);
+        var bubble = el('div', 'bubble');
+        if (msg.sumber === 'ai') {
+            bubble.appendChild(el('span', 'bubble-ai-label', 'Dijawab AI'));
+        }
+        bubble.appendChild(document.createTextNode(msg.text));
         wrap.appendChild(avatar);
         wrap.appendChild(bubble);
 

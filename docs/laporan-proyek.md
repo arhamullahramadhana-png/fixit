@@ -17,7 +17,7 @@
 
 ## Abstrak
 
-FIXIT adalah aplikasi web yang membantu pengguna mengidentifikasi kemungkinan penyebab kerusakan laptop berdasarkan gejala yang dialami. Sistem menggunakan metode *rule-based* dengan pembobotan *certainty factor* untuk menghitung tingkat kecocokan gejala terhadap setiap penyebab. Selain diagnosis berbasis pilihan gejala, FIXIT menyediakan chatbot yang mengenali kata kunci gejala dan menanyakan gejala tambahan sebelum menampilkan hasil. Aplikasi dilengkapi riwayat diagnosis, artikel panduan, umpan balik pengguna, serta panel admin untuk mengelola basis pengetahuan. Pengujian basis pengetahuan dan pengujian black-box menunjukkan seluruh fungsi utama berjalan sesuai rancangan.
+FIXIT adalah aplikasi web yang membantu pengguna mengidentifikasi kemungkinan penyebab kerusakan laptop berdasarkan gejala yang dialami. Sistem menggunakan metode *rule-based* dengan pembobotan *certainty factor* untuk menghitung tingkat kecocokan gejala terhadap setiap penyebab. Selain diagnosis berbasis pilihan gejala, FIXIT menyediakan chatbot yang mengenali kata kunci gejala dan menanyakan gejala tambahan sebelum menampilkan hasil, dengan fallback AI opsional untuk pesan yang tidak dikenali. Aplikasi dilengkapi riwayat diagnosis, artikel panduan, umpan balik pengguna, serta panel admin untuk mengelola basis pengetahuan. Pengujian basis pengetahuan dan pengujian black-box menunjukkan seluruh fungsi utama berjalan sesuai rancangan.
 
 **Kata kunci:** sistem pakar, rule-based, certainty factor, diagnosis laptop, chatbot, PHP, MySQL.
 
@@ -42,7 +42,7 @@ FIXIT hadir sebagai pendamping awal yang memandu pengguna dari gejala menuju kem
 
 1. Membangun aplikasi web FIXIT untuk diagnosis awal kerusakan laptop.
 2. Menerapkan perhitungan kecocokan gejala dan penggabungan *certainty factor*.
-3. Menyediakan chatbot konsultasi berbasis pencocokan kata kunci.
+3. Menyediakan chatbot konsultasi berbasis pencocokan kata kunci, dengan fallback AI opsional untuk pesan yang tidak dikenali.
 4. Menyediakan riwayat diagnosis, artikel panduan, umpan balik, dan panel admin.
 
 ### 1.4 Batasan Masalah
@@ -50,8 +50,9 @@ FIXIT hadir sebagai pendamping awal yang memandu pengguna dari gejala menuju kem
 - Perangkat yang dibahas pada tahap ini adalah **laptop**.
 - Basis pengetahuan berisi 5 kategori, 33 gejala, 15 penyebab, dan 30 aturan.
 - Hasil diagnosis bersifat **perkiraan awal**, bukan diagnosis pasti.
-- Chatbot menggunakan pencocokan kata kunci, bukan model bahasa besar.
-- Dukungan PC desktop dan integrasi dengan layanan eksternal berada di luar ruang lingkup.
+- Chatbot menggunakan pencocokan kata kunci sebagai metode utama. Fallback AI opsional hanya menjawab pesan yang tidak dikenali dan tidak dipakai untuk menambah gejala atau mengubah hasil diagnosis.
+- Fallback AI bergantung pada API key dan kuota layanan eksternal; tanpa key, chatbot tetap berjalan dengan fallback lama.
+- Dukungan PC desktop berada di luar ruang lingkup.
 
 ### 1.5 Manfaat
 
@@ -104,6 +105,8 @@ Certainty factor (CF) digunakan untuk menyatakan tingkat keyakinan suatu aturan.
 
 Chatbot FIXIT menormalisasi pesan pengguna (huruf kecil, menghapus tanda baca), lalu mencocokkannya dengan kolom `kata_kunci` pada tabel `symptoms`. Sistem juga mendeteksi negasi sederhana seperti "tidak", "belum", dan "tanpa". Setelah gejala dikenali, chatbot memilih pertanyaan lanjutan yang paling membedakan kandidat penyebab. Konsultasi berhenti ketika skor teratas mencapai **0,75**, jumlah pertanyaan mencapai **5**, atau tidak ada pertanyaan yang relevan.
 
+Jika pesan tidak dikenali, chatbot dapat meneruskannya ke Google Gemini (bila `GEMINI_API_KEY` diatur). Jawaban AI hanya ditambahkan sebagai teks percakapan; sistem tidak mengekstrak gejala dari jawaban AI, sehingga basis aturan dan hasil diagnosis tetap konsisten. Setiap balasan dicatat di `chat_logs` dengan penanda `sumber` (`aturan` atau `ai`).
+
 ### 2.5 Teknologi yang Digunakan
 
 | Komponen | Teknologi |
@@ -113,6 +116,7 @@ Chatbot FIXIT menormalisasi pesan pengguna (huruf kecil, menghapus tanda baca), 
 | Frontend | HTML, CSS, JavaScript |
 | Server lokal | XAMPP |
 | Arsitektur | Server-side rendering + API JSON |
+| Fallback AI (opsional) | Google Gemini REST API via cURL |
 | Keamanan | Session, password hashing, CSRF token, PDO prepared statement, escaping output |
 
 ---
@@ -208,7 +212,7 @@ Mulai
   -> muat percakapan dari session
   -> normalisasi pesan
   -> cocokkan kata kunci gejala (dengan deteksi negasi)
-  -> jika tidak dikenali: tampilkan fallback + catat log
+  -> jika tidak dikenali: coba jawab via AI (opsional), catat log, tampilkan kategori
   -> jika dikenali: hitung diagnosis sementara
   -> pilih pertanyaan yang paling membedakan kandidat
   -> berhenti jika skor >= 0,75 / 5 pertanyaan / tidak ada pertanyaan
@@ -396,7 +400,7 @@ Contoh hasil diagnosis:
 ### 5.5 Keterbatasan
 
 - Basis pengetahuan masih terbatas pada laptop dan perlu divalidasi teknisi.
-- Chatbot bergantung pada kata kunci, belum memahami konteks percakapan yang kompleks.
+- Chatbot mengandalkan kata kunci untuk diagnosis; fallback AI membantu menjawab pesan bebas, tetapi tidak dipakai untuk menambah gejala atau mengubah hasil.
 - Bobot aturan belum dioptimalkan secara statistik dari data feedback.
 - Pengujian usability dengan responden (SUS) belum dilakukan.
 

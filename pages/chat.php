@@ -72,7 +72,9 @@ require __DIR__ . '/../includes/header.php';
                 <h2>Batasan chatbot</h2>
                 <p class="small muted mb-0">
                     Chatbot mencocokkan kata kunci dengan daftar gejala. Bila kalimat Anda tidak dikenali,
-                    pilih kategori yang muncul atau gunakan halaman diagnosis.
+                    pertanyaan dapat diteruskan ke asisten AI Gemini untuk jawaban awal. Pesan yang dikirim
+                    ke AI tidak mengubah basis aturan. Anda tetap bisa memilih kategori yang muncul atau
+                    menggunakan halaman diagnosis.
                 </p>
                 <p class="small" style="margin-top:.7rem;margin-bottom:0">
                     <a href="<?= url('/pages/diagnosis.php') ?>">Buka diagnosis berbasis pilihan gejala &rarr;</a>

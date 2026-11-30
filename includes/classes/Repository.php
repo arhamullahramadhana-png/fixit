@@ -7,6 +7,8 @@ declare(strict_types=1);
  */
 class Repository
 {
+    private ?bool $punyaKolomSumber = null;
+
     public function __construct(private PDO $pdo)
     {
     }
@@ -350,12 +352,42 @@ class Repository
     // Chatbot dan statistik
     // ---------------------------------------------------------
 
-    public function logChat(?int $userId, string $pesan, string $balasan, bool $dikenali): void
-    {
+    public function logChat(
+        ?int $userId,
+        string $pesan,
+        string $balasan,
+        bool $dikenali,
+        string $sumber = 'aturan'
+    ): void {
+        $sumber = $sumber === 'ai' ? 'ai' : 'aturan';
+
+        // Database lama mungkin belum menjalankan migrasi kolom sumber.
+        if ($this->punyaKolomSumber()) {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO chat_logs (user_id, pesan, balasan, dikenali, sumber) VALUES (?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([$userId, $pesan, $balasan, $dikenali ? 1 : 0, $sumber]);
+            return;
+        }
+
         $stmt = $this->pdo->prepare(
             'INSERT INTO chat_logs (user_id, pesan, balasan, dikenali) VALUES (?, ?, ?, ?)'
         );
         $stmt->execute([$userId, $pesan, $balasan, $dikenali ? 1 : 0]);
+    }
+
+    private function punyaKolomSumber(): bool
+    {
+        if ($this->punyaKolomSumber === null) {
+            try {
+                $stmt = $this->pdo->query("SHOW COLUMNS FROM chat_logs LIKE 'sumber'");
+                $this->punyaKolomSumber = (bool) $stmt->fetch();
+            } catch (Throwable) {
+                $this->punyaKolomSumber = false;
+            }
+        }
+
+        return $this->punyaKolomSumber;
     }
 
     public function stats(): array
