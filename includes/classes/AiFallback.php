@@ -27,7 +27,7 @@ class AiFallback
             : ($this->env('GEMINI_API_KEY') ?: $this->env('GOOGLE_API_KEY'));
         $this->model = $model !== null
             ? trim($model)
-            : ($this->env('GEMINI_MODEL') ?: 'gemini-flash-latest');
+            : ($this->env('GEMINI_MODEL') ?: 'gemini-3.5-flash-lite');
     }
 
     /** Baca environment variable dari getenv() atau $_SERVER (Apache SetEnv). */
@@ -40,10 +40,21 @@ class AiFallback
         return trim((string) $nilai);
     }
 
-    /** Fallback hanya aktif bila API key tersedia dan cURL terpasang. */
+    /** Fallback aktif bila API key tersedia dan minimal satu transport HTTP siap. */
     public function aktif(): bool
     {
-        return $this->apiKey !== '' && function_exists('curl_init');
+        if ($this->apiKey === '') {
+            return false;
+        }
+
+        return function_exists('curl_init') || $this->bisaStream();
+    }
+
+    /** Apakah wrapper HTTPS untuk file_get_contents tersedia. */
+    private function bisaStream(): bool
+    {
+        return filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)
+            && in_array('https', stream_get_wrappers(), true);
     }
 
     /**
@@ -78,6 +89,10 @@ class AiFallback
             'generationConfig' => [
                 'temperature'     => 0.4,
                 'maxOutputTokens' => 400,
+                // Model Gemini 3.x default-nya berpikir panjang; batasi agar respons cepat.
+                'thinkingConfig'  => [
+                    'thinkingLevel' => 'low',
+                ],
             ],
         ];
 
@@ -86,35 +101,21 @@ class AiFallback
             return null;
         }
 
-        $ch = curl_init(sprintf(self::ENDPOINT, rawurlencode($this->model)));
-        if ($ch === false) {
-            return null;
-        }
-
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_CONNECTTIMEOUT => self::TIMEOUT,
-            CURLOPT_TIMEOUT        => self::TIMEOUT,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_HTTPHEADER     => [
-                'Content-Type: application/json',
-                'x-goog-api-key: ' . $this->apiKey,
-            ],
-            CURLOPT_POSTFIELDS     => $json,
-        ]);
-
-        $body   = curl_exec($ch);
-        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error  = curl_error($ch);
-        curl_close($ch);
+        $url = sprintf(self::ENDPOINT, rawurlencode($this->model));
+        $hasil = function_exists('curl_init')
+            ? $this->kirimCurl($url, $json)
+            : $this->kirimStream($url, $json);
 
         $this->catatPanggilan();
 
-        if ($body === false || $status < 200 || $status >= 300) {
-            error_log('Gemini fallback gagal: HTTP ' . $status . ($error !== '' ? ' - ' . $error : ''));
+        if ($hasil === null) {
+            return null;
+        }
+
+        [$status, $body] = $hasil;
+
+        if ($status < 200 || $status >= 300) {
+            error_log('Gemini fallback gagal: HTTP ' . $status);
             return null;
         }
 
@@ -148,6 +149,78 @@ class AiFallback
         }
 
         return $teks;
+    }
+
+    /** Kirim request lewat cURL. Mengembalikan [status, body] atau null. */
+    private function kirimCurl(string $url, string $json): ?array
+    {
+        $ch = curl_init($url);
+        if ($ch === false) {
+            return null;
+        }
+
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_CONNECTTIMEOUT => self::TIMEOUT,
+            CURLOPT_TIMEOUT        => self::TIMEOUT,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/json',
+                'x-goog-api-key: ' . $this->apiKey,
+            ],
+            CURLOPT_POSTFIELDS     => $json,
+        ]);
+
+        $body   = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error  = curl_error($ch);
+        curl_close($ch);
+
+        if ($body === false) {
+            error_log('Gemini fallback gagal: ' . ($error !== '' ? $error : 'cURL error'));
+            return null;
+        }
+
+        return [$status, $body];
+    }
+
+    /** Kirim request lewat stream HTTPS bila cURL tidak tersedia. */
+    private function kirimStream(string $url, string $json): ?array
+    {
+        $context = stream_context_create([
+            'http' => [
+                'method'          => 'POST',
+                'header'          => "Content-Type: application/json\r\n"
+                    . 'x-goog-api-key: ' . $this->apiKey . "\r\n",
+                'content'         => $json,
+                'timeout'         => self::TIMEOUT,
+                'ignore_errors'   => true,
+                'follow_location' => 0,
+            ],
+            'ssl' => [
+                'verify_peer'      => true,
+                'verify_peer_name' => true,
+            ],
+        ]);
+
+        $body = @file_get_contents($url, false, $context);
+        if ($body === false) {
+            error_log('Gemini fallback gagal: koneksi stream');
+            return null;
+        }
+
+        $status = 0;
+        foreach ($http_response_header ?? [] as $header) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#', $header, $cocok)) {
+                $status = (int) $cocok[1];
+                break;
+            }
+        }
+
+        return [$status, $body];
     }
 
     /** Batasi pemakaian agar kuota gratis tidak cepat habis. */

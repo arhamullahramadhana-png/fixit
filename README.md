@@ -250,7 +250,7 @@ Chatbot tetap berjalan tanpa AI. Untuk mengaktifkan fallback Gemini:
 1. Buat API key di [Google AI Studio](https://aistudio.google.com/).
 2. Set environment variable sebelum menjalankan Apache/PHP:
    - `GEMINI_API_KEY` — wajib, kunci API Gemini.
-   - `GEMINI_MODEL` — opsional, default `gemini-flash-latest`.
+   - `GEMINI_MODEL` — opsional, default `gemini-3.5-flash-lite` (cepat dan mendukung `thinkingLevel: low`).
 3. Muat ulang halaman chatbot. Bila key kosong, timeout, atau kuota habis, chatbot otomatis memakai fallback lama.
 
 Di XAMPP Windows, environment variable dapat diatur lewat System Properties atau konfigurasi Apache. Contoh pada `httpd.conf` atau virtual host:
@@ -261,7 +261,14 @@ SetEnv GEMINI_API_KEY "kunci-anda"
 
 Restart Apache setelah mengubah konfigurasi. Jangan menulis API key langsung di kode atau meng-commit-nya ke git.
 
-Jika fallback tidak aktif, pastikan ekstensi `curl` ada di `php.ini`. Bila muncul error SSL, arahkan `curl.cainfo` ke berkas sertifikat CA.
+Fallback memakai cURL bila tersedia; jika tidak, memakai HTTPS stream selama `allow_url_fopen=On`. Pada XAMPP Windows, cURL Apache bisa gagal dimuat karena `brotlidec.dll` tidak ditemukan. Tambahkan baris berikut di `conf/extra/httpd-xampp.conf` sebelum `LoadModule php_module`, lalu restart Apache:
+
+```apache
+LoadFile "C:/xampp/php/brotlicommon.dll"
+LoadFile "C:/xampp/php/brotlidec.dll"
+```
+
+Bila muncul error SSL, arahkan `curl.cainfo`/`openssl.cafile` ke berkas sertifikat CA.
 
 Pesan yang tidak dikenali akan dikirim ke Google Gemini untuk dijawab. Jangan mengetik data pribadi atau rahasia ke chatbot.
 
