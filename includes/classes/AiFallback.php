@@ -22,8 +22,22 @@ class AiFallback
 
     public function __construct(?string $apiKey = null, ?string $model = null)
     {
-        $this->apiKey = trim((string) ($apiKey ?? getenv('GEMINI_API_KEY') ?: getenv('GOOGLE_API_KEY') ?: ''));
-        $this->model  = trim((string) ($model ?? getenv('GEMINI_MODEL') ?: 'gemini-flash-latest'));
+        $this->apiKey = $apiKey !== null
+            ? trim($apiKey)
+            : ($this->env('GEMINI_API_KEY') ?: $this->env('GOOGLE_API_KEY'));
+        $this->model = $model !== null
+            ? trim($model)
+            : ($this->env('GEMINI_MODEL') ?: 'gemini-flash-latest');
+    }
+
+    /** Baca environment variable dari getenv() atau $_SERVER (Apache SetEnv). */
+    private function env(string $nama): string
+    {
+        $nilai = getenv($nama);
+        if ($nilai === false || $nilai === '') {
+            $nilai = $_SERVER[$nama] ?? '';
+        }
+        return trim((string) $nilai);
     }
 
     /** Fallback hanya aktif bila API key tersedia dan cURL terpasang. */
@@ -111,6 +125,10 @@ class AiFallback
 
         $teks = '';
         foreach (($data['candidates'][0]['content']['parts'] ?? []) as $part) {
+            // Lewati bagian "thinking" agar tidak bocor ke jawaban pengguna.
+            if (!empty($part['thought'])) {
+                continue;
+            }
             if (isset($part['text']) && is_string($part['text'])) {
                 $teks .= $part['text'];
             }
@@ -123,6 +141,10 @@ class AiFallback
                 error_log('Gemini fallback diblokir: ' . $alasan);
             }
             return null;
+        }
+
+        if (mb_strlen($teks) > 2000) {
+            $teks = rtrim(mb_substr($teks, 0, 2000)) . '...';
         }
 
         return $teks;

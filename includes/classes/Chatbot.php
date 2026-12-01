@@ -6,7 +6,8 @@ declare(strict_types=1);
  * Chatbot konsultasi berbasis kata kunci.
  *
  * Chatbot mencocokkan pesan pengguna dengan kata kunci gejala, lalu memilih
- * pertanyaan lanjutan yang paling membedakan kandidat penyebab.
+ * pertanyaan lanjutan yang paling membedakan kandidat penyebab. Pesan yang
+ * tidak dikenali dapat diteruskan ke fallback AI tanpa mengubah basis aturan.
  */
 class Chatbot
 {

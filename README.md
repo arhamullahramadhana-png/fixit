@@ -253,7 +253,13 @@ Chatbot tetap berjalan tanpa AI. Untuk mengaktifkan fallback Gemini:
    - `GEMINI_MODEL` — opsional, default `gemini-flash-latest`.
 3. Muat ulang halaman chatbot. Bila key kosong, timeout, atau kuota habis, chatbot otomatis memakai fallback lama.
 
-Di XAMPP Windows, environment variable dapat diatur lewat System Properties atau konfigurasi virtual host. Jangan menulis API key langsung di kode atau meng-commit-nya ke git.
+Di XAMPP Windows, environment variable dapat diatur lewat System Properties atau konfigurasi Apache. Contoh pada `httpd.conf` atau virtual host:
+
+```apache
+SetEnv GEMINI_API_KEY "kunci-anda"
+```
+
+Restart Apache setelah mengubah konfigurasi. Jangan menulis API key langsung di kode atau meng-commit-nya ke git.
 
 Jika fallback tidak aktif, pastikan ekstensi `curl` ada di `php.ini`. Bila muncul error SSL, arahkan `curl.cainfo` ke berkas sertifikat CA.
 
