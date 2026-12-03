@@ -78,10 +78,6 @@ require __DIR__ . '/../includes/header.php';
         <div class="auth-foot">
             Belum punya akun? <a href="<?= url('/pages/daftar.php') ?>">Daftar sekarang</a>
         </div>
-
-        <div class="form-note" style="margin-top:1rem;margin-bottom:0">
-            Akun contoh untuk mencoba: <span class="mono">user@fixit.test</span> / <span class="mono">user123</span>
-        </div>
     </div>
 </div>
 
