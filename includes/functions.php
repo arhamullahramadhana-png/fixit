@@ -17,6 +17,38 @@ function url(string $path = ''): string
     return BASE_URL . '/' . ltrim($path, '/');
 }
 
+/** Bangun URL absolut, dipakai untuk tautan di dalam email. */
+function app_url(string $path = ''): string
+{
+    $configured = getenv('APP_URL');
+    if (is_string($configured) && trim($configured) !== '') {
+        $base = rtrim(trim($configured), '/');
+    } else {
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || (($_SERVER['SERVER_PORT'] ?? '') === '443');
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        if (!preg_match('/^(?:[A-Za-z0-9.\-]+|\[[0-9A-Fa-f:]+\])(?::\d+)?$/', $host)) {
+            $host = 'localhost';
+        }
+        $base = ($https ? 'https' : 'http') . '://' . $host . BASE_URL;
+    }
+
+    if ($path === '') {
+        return $base . '/';
+    }
+    return $base . '/' . ltrim($path, '/');
+}
+
+/** Apakah aplikasi sedang dibuka dari komputer lokal (untuk mode demo). */
+function is_local_request(): bool
+{
+    $host = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST);
+    $host = is_string($host) ? strtolower($host) : '';
+
+    return in_array($host, ['localhost', '127.0.0.1', '[::1]', '::1'], true);
+}
+
 /** Alias untuk aset statis, dengan versi berdasarkan waktu ubah berkas. */
 function asset(string $path): string
 {

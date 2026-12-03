@@ -70,6 +70,9 @@ require __DIR__ . '/../includes/header.php';
                     <input type="password" id="password" name="password" autocomplete="current-password" required>
                     <button type="button" class="password-toggle" data-password-toggle="password">Tampilkan</button>
                 </div>
+                <div class="field-aside">
+                    <a href="<?= url('/pages/lupa_sandi.php') ?>">Lupa kata sandi?</a>
+                </div>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">Masuk</button>

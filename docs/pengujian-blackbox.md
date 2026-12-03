@@ -11,13 +11,13 @@ Dokumen ini mencatat skenario pengujian fungsional FIXIT beserta hasil aktualnya
 | PHP | 8.5.12 |
 | Database | MariaDB 10.11.16 (MySQL compatible) |
 | Database name | `fixit` |
-| Tanggal pengujian | 9 November 2026 |
+| Tanggal pengujian | 9 November 2026; fitur lupa kata sandi diuji 3 Desember 2026 |
 | Metode | Permintaan HTTP langsung, pemeriksaan status/isi halaman, dan verifikasi data di database |
 
 ## Ringkasan Hasil
 
-- Total skenario: **35**
-- Lulus: **35**
+- Total skenario: **46**
+- Lulus: **46**
 - Gagal: **0**
 - Pengujian logika basis pengetahuan: `php tools/seed_check.php` → **SEMUA PEMERIKSAAN LULUS**
 
@@ -60,6 +60,17 @@ Dokumen ini mencatat skenario pengujian fungsional FIXIT beserta hasil aktualnya
 | 33 | API | `POST /api/diagnose.php` tanpa gejala | HTTP 422 dan pesan galat | HTTP 422 | Lulus |
 | 34 | API | `POST /api/chatbot.php` dengan pesan valid | JSON percakapan chatbot | `ok = true`, balasan bot tampil | Lulus |
 | 35 | API | `POST /api/chatbot.php` dengan pesan kosong | HTTP 422 | HTTP 422 | Lulus |
+| 36 | Autentikasi | Membuka halaman login | Tautan "Lupa kata sandi?" tampil | Tautan tampil di bawah kolom sandi | Lulus |
+| 37 | Lupa sandi | Meminta reset untuk email terdaftar (mode demo lokal) | Link reset tampil dan token disimpan sebagai hash | Link demo tampil; token 64 karakter tersimpan sebagai SHA-256 | Lulus |
+| 38 | Lupa sandi | Meminta reset untuk email tidak terdaftar | Pesan generik tampil tanpa link | Pesan generik tampil, tidak ada link | Lulus |
+| 39 | Lupa sandi | Meminta reset dua kali dalam 60 detik | Token pertama dipertahankan, respons tetap generik | Hash token tidak berubah, pesan generik tampil | Lulus |
+| 40 | Reset sandi | Membuka link reset yang valid | Form kata sandi baru tampil | Form tampil beserta email pengguna | Lulus |
+| 41 | Reset sandi | Menyimpan kata sandi baru yang valid | Sandi berubah, token ditandai terpakai, redirect ke login | Redirect `login.php`, flash sukses, `used_at` terisi | Lulus |
+| 42 | Reset sandi | Memakai ulang link yang sudah dipakai | Link ditolak | Halaman "Link tidak valid" tampil | Lulus |
+| 43 | Reset sandi | Konfirmasi sandi tidak cocok atau sandi < 8 karakter | Permintaan ditolak | Pesan validasi tampil, sandi tidak berubah | Lulus |
+| 44 | Reset sandi | Token kedaluwarsa atau format token salah | Link ditolak | Halaman "Link tidak valid" tampil | Lulus |
+| 45 | Reset sandi | Mengirim form tanpa token CSRF | Permintaan ditolak | HTTP 419 | Lulus |
+| 46 | Autentikasi | Login dengan sandi baru lalu dengan sandi lama | Sandi baru diterima, sandi lama ditolak | Login sandi baru berhasil; sandi lama gagal | Lulus |
 
 > Catatan: seluruh skenario di atas dijalankan berulang setelah perubahan terakhir.
 

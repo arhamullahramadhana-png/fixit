@@ -29,8 +29,10 @@ require_once __DIR__ . '/classes/Repository.php';
 require_once __DIR__ . '/classes/DiagnosisEngine.php';
 require_once __DIR__ . '/classes/AiFallback.php';
 require_once __DIR__ . '/classes/Chatbot.php';
+require_once __DIR__ . '/classes/Mailer.php';
 require_once __DIR__ . '/auth.php';
 
 $repo       = new Repository($pdo);
 $engine     = new DiagnosisEngine($pdo, $repo);
 $aiFallback = new AiFallback();
+$mailer     = new Mailer();

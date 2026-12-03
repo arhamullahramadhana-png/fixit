@@ -142,7 +142,7 @@ Jika pesan tidak dikenali, chatbot dapat meneruskannya ke Google Gemini (bila `G
 
 ### 3.2 Kebutuhan Non-Fungsional
 
-- **Keamanan:** kata sandi disimpan dengan `password_hash`, query memakai prepared statement, form memakai CSRF token, output di-escape.
+- **Keamanan:** kata sandi disimpan dengan `password_hash`, query memakai prepared statement, form memakai CSRF token, output di-escape. Token lupa kata sandi disimpan sebagai hash, sekali pakai, dan kedaluwarsa setelah 60 menit.
 - **Kegunaan:** antarmuka responsif, navigasi jelas, dan pesan galat berbahasa Indonesia.
 - **Kinerja:** query basis pengetahuan sederhana dan jumlah data kecil sehingga dapat berjalan pada XAMPP.
 - **Pemeliharaan:** pemisahan lapisan database (`Repository`), mesin diagnosis (`DiagnosisEngine`), chatbot (`Chatbot`), dan tampilan.
@@ -164,6 +164,7 @@ Jika pesan tidak dikenali, chatbot dapat meneruskannya ke Google Gemini (bila `G
 2. Menyimpan diagnosis.
 3. Melihat riwayat dan detailnya.
 4. Mengubah umpan balik.
+5. Mengatur ulang kata sandi lewat tautan email saat lupa.
 
 **Admin**
 
@@ -377,7 +378,7 @@ Perintah `php tools/seed_check.php` menghasilkan:
 
 ### 5.3 Hasil Pengujian Black-Box
 
-Ringkasan: **35 skenario lulus, 0 gagal**. Rincian lengkap tersedia di `docs/pengujian-blackbox.md`.
+Ringkasan: **46 skenario lulus, 0 gagal**. Rincian lengkap tersedia di `docs/pengujian-blackbox.md`.
 
 Contoh hasil diagnosis:
 

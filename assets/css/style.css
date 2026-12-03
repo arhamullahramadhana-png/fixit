@@ -1856,6 +1856,17 @@ hr {
     font-size: .76rem;
 }
 
+.field-aside {
+    margin-top: .35rem;
+    text-align: right;
+    font-size: .8rem;
+}
+
+.field-aside a {
+    color: var(--primary);
+    font-weight: 600;
+}
+
 .field input[type="text"],
 .field input[type="email"],
 .field input[type="password"],

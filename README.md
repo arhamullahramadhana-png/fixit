@@ -47,6 +47,7 @@ Pengguna sering tidak mengetahui penyebab kerusakan pada laptop atau komputernya
 - **Diagnosis rule-based**: peringkat kemungkinan penyebab dengan skor kepastian.
 - **Rekomendasi solusi**: langkah bertahap, dengan penanda jika perlu teknisi.
 - **Riwayat diagnosis**: simpan dan lihat kembali hasil sebelumnya.
+- **Lupa kata sandi**: minta tautan pengaturan ulang kata sandi lewat email, dengan token sekali pakai yang berlaku 60 menit.
 - **Umpan balik diagnosis**: tandai hasil sebagai *tepat* atau *kurang tepat* beserta catatan, bahkan tanpa login.
 - **Ringkasan diagnosis**: cetak atau salin ringkasan untuk dikirim ke teknisi.
 - **Artikel panduan perbaikan**: panduan per kategori dengan gambar.
@@ -213,6 +214,7 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 | `diagnosis_details` | diagnosis_id, symptom_id, jawaban |
 | `diagnosis_results` | diagnosis_id, cause_id, skor, urutan |
 | `diagnosis_feedback` | diagnosis_id, user_id, penilaian, catatan, waktu |
+| `password_resets` | user_id, token_hash, expires_at, used_at, created_at, requested_ip |
 | `articles` | id, category_id, judul, isi, gambar |
 | `chat_logs` | id, user_id, pesan, balasan, dikenali (0/1), sumber (`aturan`/`ai`), waktu |
 
@@ -227,6 +229,7 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 | `riwayat` | Daftar diagnosis sebelumnya dan detail umpan balik |
 | `artikel` | Daftar dan detail panduan perbaikan |
 | `login` / `daftar` | Autentikasi pengguna |
+| `lupa_sandi` / `reset_sandi` | Permintaan tautan reset dan pembuatan kata sandi baru |
 | `admin/` | Pengelolaan basis pengetahuan, log chatbot, dan umpan balik |
 
 ## Instalasi (XAMPP)
@@ -272,6 +275,27 @@ Bila muncul error SSL, arahkan `curl.cainfo`/`openssl.cafile` ke berkas sertifik
 
 Pesan yang tidak dikenali akan dikirim ke Google Gemini untuk dijawab. Jangan mengetik data pribadi atau rahasia ke chatbot.
 
+### Email reset kata sandi (Brevo)
+
+Fitur **Lupa kata sandi** mengirim tautan reset lewat API [Brevo](https://www.brevo.com/). Tanpa konfigurasi email, fitur tetap bisa diuji di `localhost`: tautan reset akan ditampilkan langsung di halaman. Di server lain (misalnya Railway), tautan tidak pernah ditampilkan dan email hanya terkirim bila konfigurasi diisi.
+
+1. Buat akun Brevo, verifikasi alamat pengirim, lalu buat API key di menu **SMTP & API → API Keys**.
+2. Set environment variable:
+   - `BREVO_API_KEY` — wajib untuk mengirim email.
+   - `MAIL_FROM` — alamat email pengirim yang sudah diverifikasi di Brevo.
+   - `MAIL_FROM_NAME` — opsional, default `FIXIT`.
+   - `APP_URL` — opsional tetapi disarankan saat deploy, misalnya `https://fixit.example.com`. Dipakai untuk membentuk tautan absolut di email.
+3. Contoh konfigurasi Apache:
+
+```apache
+SetEnv BREVO_API_KEY "kunci-anda"
+SetEnv MAIL_FROM "no-reply@example.com"
+SetEnv MAIL_FROM_NAME "FIXIT"
+SetEnv APP_URL "http://localhost/fixit"
+```
+
+Restart Apache setelah mengubah konfigurasi. Jangan menulis API key di kode atau meng-commit-nya ke git. Pengiriman memakai cURL, dengan fallback HTTPS stream seperti pada fallback AI.
+
 ### Akun contoh
 
 | Peran | Email | Kata sandi |
@@ -297,10 +321,18 @@ Jika database dibuat sebelum fitur fallback AI ditambahkan, jalankan juga:
 mysql -u root fixit < database/migrasi_ai_fallback.sql
 ```
 
+Jika database dibuat sebelum fitur lupa kata sandi ditambahkan, jalankan:
+
+```bash
+mysql -u root fixit < database/migrasi_lupa_sandi.sql
+```
+
+Tabel `password_resets` juga dibuat otomatis saat aplikasi pertama kali dijalankan, sehingga langkah migrasi manual di atas bersifat opsional.
+
 ## Dokumentasi
 
 - [Laporan proyek](docs/laporan-proyek.md) — draf laporan akhir; lengkapi identitas dan daftar pustaka.
-- [Pengujian black-box](docs/pengujian-blackbox.md) — 35 skenario pengujian dan hasilnya.
+- [Pengujian black-box](docs/pengujian-blackbox.md) — 46 skenario pengujian dan hasilnya.
 - [Instrumen evaluasi](docs/instrumen-evaluasi.md) — validasi ahli, akurasi diagnosis, dan kuesioner SUS.
 - [Panduan pengguna](docs/panduan-pengguna.md) — cara memakai aplikasi dan panel admin.
 

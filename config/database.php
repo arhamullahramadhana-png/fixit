@@ -77,6 +77,31 @@ try {
         error_log('Database auto-init error: ' . $migrationError->getMessage());
         throw new RuntimeException('Inisialisasi database otomatis gagal: ' . $migrationError->getMessage(), 0, $migrationError);
     }
+
+    // Pastikan tabel token lupa kata sandi tersedia pada database lama.
+    try {
+        $resetTableCheck = $pdo->query("SHOW TABLES LIKE 'password_resets'")->fetch();
+        if (!$resetTableCheck) {
+            $pdo->exec(
+                'CREATE TABLE IF NOT EXISTS password_resets (
+                    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT UNSIGNED NOT NULL,
+                    token_hash CHAR(64) NOT NULL,
+                    expires_at DATETIME NOT NULL,
+                    used_at DATETIME NULL DEFAULT NULL,
+                    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    requested_ip VARCHAR(45) NULL DEFAULT NULL,
+                    UNIQUE KEY uq_password_resets_token (token_hash),
+                    KEY idx_password_resets_user (user_id),
+                    KEY idx_password_resets_expires (expires_at),
+                    CONSTRAINT fk_password_resets_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+            );
+        }
+    } catch (Throwable $resetMigrationError) {
+        error_log('Database auto-init password_resets error: ' . $resetMigrationError->getMessage());
+    }
 } catch (Throwable $e) {
     http_response_code(500);
     $isCloud = (bool) (getenv('PORT') || getenv('RAILWAY_ENVIRONMENT') || file_exists('/.dockerenv'));
