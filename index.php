@@ -32,20 +32,6 @@ require __DIR__ . '/includes/header.php';
                 <a class="btn btn-primary btn-lg" href="<?= url('/pages/diagnosis.php') ?>">Mulai diagnosis</a>
                 <a class="btn btn-outline btn-lg" href="<?= url('/pages/chat.php') ?>">Tanya chatbot</a>
             </div>
-            <ul class="hero-meta">
-                <li>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
-                    Tanpa perlu mendaftar
-                </li>
-                <li>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
-                    <?= count($gejala) ?> gejala dalam <?= count($kategori) ?> kategori
-                </li>
-                <li>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
-                    Solusi bertahap dan aman
-                </li>
-            </ul>
         </div>
 
         <div class="hero-visual" aria-hidden="true">
