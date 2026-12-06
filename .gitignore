@@ -11,3 +11,8 @@ Desktop.ini
 
 # Logs & Cache
 *.log
+
+# Unggahan privat (CV teknisi)
+storage/cv/*
+!storage/cv/.gitkeep
+!storage/cv/contoh-*.pdf

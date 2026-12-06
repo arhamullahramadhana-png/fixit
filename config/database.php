@@ -102,6 +102,128 @@ try {
     } catch (Throwable $resetMigrationError) {
         error_log('Database auto-init password_resets error: ' . $resetMigrationError->getMessage());
     }
+
+    // Pastikan kolom dan tabel fitur teknisi tersedia pada database lama.
+    try {
+        $userColumns = [];
+        foreach ($pdo->query('SHOW COLUMNS FROM users')->fetchAll() as $column) {
+            $userColumns[$column['Field']] = $column;
+        }
+
+        if (!isset($userColumns['no_hp'])) {
+            $pdo->exec('ALTER TABLE users ADD COLUMN no_hp VARCHAR(20) NULL AFTER password_hash');
+        }
+        if (!isset($userColumns['kota'])) {
+            $pdo->exec('ALTER TABLE users ADD COLUMN kota VARCHAR(100) NULL AFTER no_hp');
+        }
+        if (isset($userColumns['role']) && !str_contains((string) $userColumns['role']['Type'], 'teknisi')) {
+            $pdo->exec("ALTER TABLE users MODIFY role ENUM('user', 'admin', 'teknisi') NOT NULL DEFAULT 'user'");
+        }
+
+        $tabelTeknisi = [
+            'technician_profiles' => "CREATE TABLE IF NOT EXISTS technician_profiles (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                user_id INT UNSIGNED NOT NULL,
+                nama_toko VARCHAR(150) NULL,
+                alamat TEXT NOT NULL,
+                keterampilan TEXT NOT NULL,
+                link_maps VARCHAR(500) NULL,
+                cv_path VARCHAR(255) NULL,
+                cv_nama VARCHAR(255) NULL,
+                status ENUM('menunggu', 'terverifikasi', 'ditolak') NOT NULL DEFAULT 'menunggu',
+                catatan_admin VARCHAR(500) NULL,
+                diverifikasi_oleh INT UNSIGNED NULL,
+                diverifikasi_pada DATETIME NULL,
+                dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_tp_user (user_id),
+                KEY idx_tp_status (status),
+                CONSTRAINT fk_tp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+                CONSTRAINT fk_tp_admin FOREIGN KEY (diverifikasi_oleh) REFERENCES users (id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            'technician_skills' => "CREATE TABLE IF NOT EXISTS technician_skills (
+                technician_user_id INT UNSIGNED NOT NULL,
+                category_id INT UNSIGNED NOT NULL,
+                PRIMARY KEY (technician_user_id, category_id),
+                KEY idx_ts_category (category_id),
+                CONSTRAINT fk_ts_user FOREIGN KEY (technician_user_id) REFERENCES users (id) ON DELETE CASCADE,
+                CONSTRAINT fk_ts_category FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            'technician_offers' => "CREATE TABLE IF NOT EXISTS technician_offers (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                diagnosis_id INT UNSIGNED NOT NULL,
+                user_id INT UNSIGNED NOT NULL,
+                teknisi_id INT UNSIGNED NOT NULL,
+                initiated_by ENUM('user', 'teknisi') NOT NULL,
+                pesan VARCHAR(500) NULL,
+                status ENUM('menunggu', 'diterima', 'ditolak', 'selesai', 'dibatalkan') NOT NULL DEFAULT 'menunggu',
+                dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                direspons_pada DATETIME NULL,
+                selesai_pada DATETIME NULL,
+                UNIQUE KEY uq_offer_diagnosis_teknisi (diagnosis_id, teknisi_id),
+                KEY idx_offer_user (user_id, status),
+                KEY idx_offer_teknisi (teknisi_id, status),
+                KEY idx_offer_diagnosis (diagnosis_id, status),
+                CONSTRAINT fk_offer_diagnosis FOREIGN KEY (diagnosis_id) REFERENCES diagnoses (id) ON DELETE CASCADE,
+                CONSTRAINT fk_offer_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+                CONSTRAINT fk_offer_teknisi FOREIGN KEY (teknisi_id) REFERENCES users (id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            'messages' => "CREATE TABLE IF NOT EXISTS messages (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                offer_id BIGINT UNSIGNED NOT NULL,
+                sender_id INT UNSIGNED NOT NULL,
+                isi TEXT NOT NULL,
+                dibaca_pada DATETIME NULL,
+                dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_msg_offer (offer_id, id),
+                KEY idx_msg_unread (offer_id, dibaca_pada),
+                CONSTRAINT fk_msg_offer FOREIGN KEY (offer_id) REFERENCES technician_offers (id) ON DELETE CASCADE,
+                CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            'technician_ratings' => "CREATE TABLE IF NOT EXISTS technician_ratings (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                offer_id BIGINT UNSIGNED NOT NULL,
+                teknisi_id INT UNSIGNED NOT NULL,
+                user_id INT UNSIGNED NOT NULL,
+                bintang TINYINT UNSIGNED NOT NULL,
+                ulasan VARCHAR(1000) NULL,
+                dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_rating_offer (offer_id),
+                KEY idx_rating_teknisi (teknisi_id),
+                CONSTRAINT fk_rating_offer FOREIGN KEY (offer_id) REFERENCES technician_offers (id) ON DELETE CASCADE,
+                CONSTRAINT fk_rating_teknisi FOREIGN KEY (teknisi_id) REFERENCES users (id) ON DELETE CASCADE,
+                CONSTRAINT fk_rating_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+                CONSTRAINT ck_rating_bintang CHECK (bintang BETWEEN 1 AND 5)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        ];
+
+        foreach ($tabelTeknisi as $namaTabel => $sqlTabel) {
+            $cek = $pdo->query("SHOW TABLES LIKE " . $pdo->quote($namaTabel))->fetch();
+            if (!$cek) {
+                $pdo->exec($sqlTabel);
+            }
+        }
+
+        $profilTeknisiColumns = [];
+        foreach ($pdo->query('SHOW COLUMNS FROM technician_profiles')->fetchAll() as $column) {
+            $profilTeknisiColumns[$column['Field']] = $column;
+        }
+        if (!isset($profilTeknisiColumns['nama_toko'])) {
+            $pdo->exec('ALTER TABLE technician_profiles ADD COLUMN nama_toko VARCHAR(150) NULL AFTER user_id');
+        }
+        if (!isset($profilTeknisiColumns['link_maps'])) {
+            $pdo->exec('ALTER TABLE technician_profiles ADD COLUMN link_maps VARCHAR(500) NULL AFTER keterampilan');
+        }
+        if (!isset($profilTeknisiColumns['cv_path'])) {
+            $pdo->exec('ALTER TABLE technician_profiles ADD COLUMN cv_path VARCHAR(255) NULL AFTER link_maps');
+        }
+        if (!isset($profilTeknisiColumns['cv_nama'])) {
+            $pdo->exec('ALTER TABLE technician_profiles ADD COLUMN cv_nama VARCHAR(255) NULL AFTER cv_path');
+        }
+    } catch (Throwable $teknisiMigrationError) {
+        error_log('Database auto-init teknisi error: ' . $teknisiMigrationError->getMessage());
+    }
 } catch (Throwable $e) {
     http_response_code(500);
     $isCloud = (bool) (getenv('PORT') || getenv('RAILWAY_ENVIRONMENT') || file_exists('/.dockerenv'));

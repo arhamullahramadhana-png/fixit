@@ -22,6 +22,69 @@ function require_admin(): void
     }
 }
 
+function is_teknisi(): bool
+{
+    return is_logged_in() && ($_SESSION['user']['role'] ?? '') === 'teknisi';
+}
+
+/** Wajib memiliki peran teknisi. */
+function require_teknisi(): void
+{
+    require_login();
+    if (!is_teknisi()) {
+        flash('error', 'Halaman tersebut hanya dapat diakses oleh teknisi.');
+        redirect('/index.php');
+    }
+}
+
+/** Wajib teknisi yang sudah diverifikasi admin. */
+function require_teknisi_verified(): array
+{
+    require_teknisi();
+    global $repo;
+
+    $userId = (int) current_user()['id'];
+    $profil = $repo->technicianProfile($userId);
+    if (!$profil || $profil['status'] !== 'terverifikasi') {
+        flash('error', 'Profil teknisi Anda belum terverifikasi. Lengkapi profil atau tunggu peninjauan admin.');
+        redirect('/pages/teknisi_dashboard.php');
+    }
+
+    return $profil;
+}
+
+/** Ambil pengajuan bila pengguna adalah salah satu pihak di dalamnya. */
+function require_offer_participant(int $offerId): array
+{
+    require_login();
+    global $repo;
+
+    $userId = (int) current_user()['id'];
+    $offer = $repo->offer($offerId);
+    if (!$offer || ((int) $offer['user_id'] !== $userId && (int) $offer['teknisi_id'] !== $userId)) {
+        flash('error', 'Percakapan tidak ditemukan.');
+        redirect('/pages/pesan.php');
+    }
+
+    return $offer;
+}
+
+/** Ambil diagnosis bila pengguna adalah pemiliknya. */
+function require_diagnosis_owner(int $diagnosisId): array
+{
+    require_login();
+    global $repo;
+
+    $userId = (int) current_user()['id'];
+    $diagnosis = $repo->diagnosis($diagnosisId);
+    if (!$diagnosis || (int) $diagnosis['user_id'] !== $userId) {
+        flash('error', 'Diagnosis tidak ditemukan.');
+        redirect('/pages/riwayat.php');
+    }
+
+    return $diagnosis;
+}
+
 /**
  * Cari token reset yang masih valid, beserta data penggunanya.
  * Token disimpan sebagai hash SHA-256 di database.

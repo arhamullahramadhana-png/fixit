@@ -12,6 +12,11 @@ USE fixit;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS technician_ratings;
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS technician_offers;
+DROP TABLE IF EXISTS technician_skills;
+DROP TABLE IF EXISTS technician_profiles;
 DROP TABLE IF EXISTS chat_logs;
 DROP TABLE IF EXISTS diagnosis_feedback;
 DROP TABLE IF EXISTS diagnosis_results;
@@ -37,7 +42,9 @@ CREATE TABLE users (
   nama VARCHAR(100) NOT NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+  no_hp VARCHAR(20) NULL,
+  kota VARCHAR(100) NULL,
+  role ENUM('user', 'admin', 'teknisi') NOT NULL DEFAULT 'user',
   dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -60,6 +67,32 @@ CREATE TABLE password_resets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
+-- Profil teknisi
+-- ------------------------------------------------------------
+CREATE TABLE technician_profiles (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  nama_toko VARCHAR(150) NULL,
+  alamat TEXT NOT NULL,
+  keterampilan TEXT NOT NULL,
+  link_maps VARCHAR(500) NULL,
+  cv_path VARCHAR(255) NULL,
+  cv_nama VARCHAR(255) NULL,
+  status ENUM('menunggu', 'terverifikasi', 'ditolak') NOT NULL DEFAULT 'menunggu',
+  catatan_admin VARCHAR(500) NULL,
+  diverifikasi_oleh INT UNSIGNED NULL,
+  diverifikasi_pada DATETIME NULL,
+  dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_tp_user (user_id),
+  KEY idx_tp_status (status),
+  CONSTRAINT fk_tp_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_tp_admin FOREIGN KEY (diverifikasi_oleh)
+    REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
 -- Kategori kerusakan
 -- ------------------------------------------------------------
 CREATE TABLE categories (
@@ -68,6 +101,20 @@ CREATE TABLE categories (
   slug VARCHAR(100) NOT NULL UNIQUE,
   ikon VARCHAR(50) NOT NULL DEFAULT 'monitor',
   urutan INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- Kategori keahlian teknisi
+-- ------------------------------------------------------------
+CREATE TABLE technician_skills (
+  technician_user_id INT UNSIGNED NOT NULL,
+  category_id INT UNSIGNED NOT NULL,
+  PRIMARY KEY (technician_user_id, category_id),
+  KEY idx_ts_category (category_id),
+  CONSTRAINT fk_ts_user FOREIGN KEY (technician_user_id)
+    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_ts_category FOREIGN KEY (category_id)
+    REFERENCES categories (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
@@ -184,6 +231,67 @@ CREATE TABLE diagnosis_feedback (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
+-- Pengajuan teknisi dan ruang konsultasi
+-- ------------------------------------------------------------
+CREATE TABLE technician_offers (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  diagnosis_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  teknisi_id INT UNSIGNED NOT NULL,
+  initiated_by ENUM('user', 'teknisi') NOT NULL,
+  pesan VARCHAR(500) NULL,
+  status ENUM('menunggu', 'diterima', 'ditolak', 'selesai', 'dibatalkan') NOT NULL DEFAULT 'menunggu',
+  dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  direspons_pada DATETIME NULL,
+  selesai_pada DATETIME NULL,
+  UNIQUE KEY uq_offer_diagnosis_teknisi (diagnosis_id, teknisi_id),
+  KEY idx_offer_user (user_id, status),
+  KEY idx_offer_teknisi (teknisi_id, status),
+  KEY idx_offer_diagnosis (diagnosis_id, status),
+  CONSTRAINT fk_offer_diagnosis FOREIGN KEY (diagnosis_id)
+    REFERENCES diagnoses (id) ON DELETE CASCADE,
+  CONSTRAINT fk_offer_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_offer_teknisi FOREIGN KEY (teknisi_id)
+    REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE messages (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  offer_id BIGINT UNSIGNED NOT NULL,
+  sender_id INT UNSIGNED NOT NULL,
+  isi TEXT NOT NULL,
+  dibaca_pada DATETIME NULL,
+  dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_msg_offer (offer_id, id),
+  KEY idx_msg_unread (offer_id, dibaca_pada),
+  CONSTRAINT fk_msg_offer FOREIGN KEY (offer_id)
+    REFERENCES technician_offers (id) ON DELETE CASCADE,
+  CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id)
+    REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE technician_ratings (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  offer_id BIGINT UNSIGNED NOT NULL,
+  teknisi_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  bintang TINYINT UNSIGNED NOT NULL,
+  ulasan VARCHAR(1000) NULL,
+  dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_rating_offer (offer_id),
+  KEY idx_rating_teknisi (teknisi_id),
+  CONSTRAINT fk_rating_offer FOREIGN KEY (offer_id)
+    REFERENCES technician_offers (id) ON DELETE CASCADE,
+  CONSTRAINT fk_rating_teknisi FOREIGN KEY (teknisi_id)
+    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_rating_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT ck_rating_bintang CHECK (bintang BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
 -- Artikel panduan
 -- ------------------------------------------------------------
 CREATE TABLE articles (
@@ -217,9 +325,14 @@ CREATE TABLE chat_logs (
 -- DATA CONTOH
 -- ============================================================
 
-INSERT INTO users (nama, email, password_hash, role) VALUES
-('Admin FIXIT', 'admin@fixit.test', '$2y$12$rVQxG3rDAwXcc3H0cd7XSev2ct5FI/dsp6J7rvQ1NETSx6mxk8jyi', 'admin'),
-('Pengguna Contoh', 'user@fixit.test', '$2y$12$nMYsYtsbA2uvwzbIl93T0e5x4O/EtsdrbDT0iIJcJ1TwEcwfme/Kq', 'user');
+INSERT INTO users (nama, email, password_hash, no_hp, kota, role) VALUES
+('Admin FIXIT', 'admin@fixit.test', '$2y$12$rVQxG3rDAwXcc3H0cd7XSev2ct5FI/dsp6J7rvQ1NETSx6mxk8jyi', NULL, NULL, 'admin'),
+('Pengguna Contoh', 'user@fixit.test', '$2y$12$nMYsYtsbA2uvwzbIl93T0e5x4O/EtsdrbDT0iIJcJ1TwEcwfme/Kq', '081234567890', 'Kota Bandung', 'user'),
+('Teknisi Contoh', 'teknisi@fixit.test', '$2y$12$zAPnez7C0swa48uKAFayluc5yiLij/tmbkDi4YvjR9YHWu9l23acG', '081298765432', 'Kota Bandung', 'teknisi'),
+('Rizky Pratama', 'teknisi.bandung@fixit.test', '$2y$12$zAPnez7C0swa48uKAFayluc5yiLij/tmbkDi4YvjR9YHWu9l23acG', '081211112222', 'Kota Bandung', 'teknisi'),
+('Siti Aminah', 'teknisi.surabaya@fixit.test', '$2y$12$zAPnez7C0swa48uKAFayluc5yiLij/tmbkDi4YvjR9YHWu9l23acG', '081233334444', 'Kota Surabaya', 'teknisi'),
+('Budi Santoso', 'teknisi.yogyakarta@fixit.test', '$2y$12$zAPnez7C0swa48uKAFayluc5yiLij/tmbkDi4YvjR9YHWu9l23acG', '081255556666', 'Kota Yogyakarta', 'teknisi'),
+('Dewi Lestari', 'teknisi.medan@fixit.test', '$2y$12$zAPnez7C0swa48uKAFayluc5yiLij/tmbkDi4YvjR9YHWu9l23acG', '081277778888', 'Kota Medan', 'teknisi');
 
 INSERT INTO categories (nama_kategori, slug, ikon, urutan) VALUES
 ('Layar & Tampilan', 'layar', 'monitor', 1),
@@ -453,6 +566,32 @@ INSERT INTO chat_logs (user_id, pesan, balasan, dikenali) VALUES
 (NULL, 'Laptop saya bunyi kriuk kriuk waktu diangkat', 'Maaf, saya belum mengenali gejala itu. Coba pilih kategori kerusakan atau tulis gejala dengan kata lain.', 0),
 (NULL, 'Panu di layar', 'Maaf, saya belum mengenali gejala itu. Coba pilih kategori kerusakan atau tulis gejala dengan kata lain.', 0),
 (NULL, 'Laptop nyala tapi tidak bisa masuk windows', 'Saya catat: bootloop. Apakah muncul pesan no bootable device?', 1);
+
+-- Teknisi contoh untuk demonstrasi direktori, alur konsultasi, dan rating
+INSERT INTO technician_profiles (user_id, nama_toko, alamat, keterampilan, status, diverifikasi_oleh, diverifikasi_pada, cv_path, cv_nama) VALUES
+(3, 'FIXIT Computer Service', 'Jl. Merdeka No. 10, Bandung', 'Spesialis perawatan laptop: pembersihan kipas, penggantian thermal paste, upgrade RAM/SSD, dan penanganan layar.', 'terverifikasi', 1, '2026-10-01 09:00:00', NULL, NULL),
+(4, 'Rizky Computer', 'Jl. Cihampelas No. 88, Bandung', 'Layanan ganti panel LCD, perbaikan engsel, penggantian baterai, dan cek daya laptop.', 'terverifikasi', 1, '2026-10-01 09:10:00', 'storage/cv/contoh-cv-rizky-pratama.pdf', 'CV-Rizky-Pratama.pdf'),
+(5, 'Siti Laptop Care', 'Jl. Rungkut Industri No. 21, Surabaya', 'Perawatan performa laptop, upgrade SSD/RAM, instalasi ulang sistem, dan pemulihan data ringan.', 'terverifikasi', 1, '2026-10-01 09:20:00', 'storage/cv/contoh-cv-siti-aminah.pdf', 'CV-Siti-Aminah.pdf'),
+(6, 'Budi Tech Service', 'Jl. Kaliurang KM 5, Yogyakarta', 'Servis baterai, masalah panas berlebih, perbaikan konektor charger, dan jaringan Wi-Fi.', 'terverifikasi', 1, '2026-10-01 09:30:00', 'storage/cv/contoh-cv-budi-santoso.pdf', 'CV-Budi-Santoso.pdf'),
+(7, 'Dewi Gadget Repair', 'Jl. Gatot Subroto No. 45, Medan', 'Perbaikan layar, upgrade penyimpanan, pembersihan sistem, dan penanganan laptop lemot.', 'terverifikasi', 1, '2026-10-01 09:40:00', 'storage/cv/contoh-cv-dewi-lestari.pdf', 'CV-Dewi-Lestari.pdf');
+
+INSERT INTO technician_skills (technician_user_id, category_id) VALUES
+(3, 1), (3, 2), (3, 3), (3, 4),
+(4, 1), (4, 2),
+(5, 3), (5, 4),
+(6, 2), (6, 3), (6, 5),
+(7, 1), (7, 3), (7, 4);
+
+INSERT INTO technician_offers (diagnosis_id, user_id, teknisi_id, initiated_by, pesan, status, dibuat_pada, direspons_pada, selesai_pada) VALUES
+(1, 2, 3, 'teknisi', 'Saya bisa bantu memeriksa RAM dan slotnya. Apakah laptop sudah dicoba dengan satu modul saja?', 'selesai', '2026-10-20 09:20:00', '2026-10-20 09:25:00', '2026-10-20 11:00:00');
+
+INSERT INTO messages (offer_id, sender_id, isi, dibaca_pada, dibuat_pada) VALUES
+(1, 3, 'Saya bisa bantu memeriksa RAM dan slotnya. Apakah laptop sudah dicoba dengan satu modul saja?', '2026-10-20 09:30:00', '2026-10-20 09:20:00'),
+(1, 2, 'Belum, nanti saya coba satu per satu lalu kabari hasilnya.', '2026-10-20 09:32:00', '2026-10-20 09:31:00'),
+(1, 3, 'Baik, kalau sudah dicoba dan tetap gelap, bawa ke workshop untuk cek panel dan kabel fleksibel.', '2026-10-20 10:00:00', '2026-10-20 09:58:00');
+
+INSERT INTO technician_ratings (offer_id, teknisi_id, user_id, bintang, ulasan, dibuat_pada) VALUES
+(1, 3, 2, 5, 'Penjelasannya jelas dan sabar. Laptop kembali menyala setelah RAM dipasang ulang.', '2026-10-20 11:05:00');
 
 -- ============================================================
 -- Selesai

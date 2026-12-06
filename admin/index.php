@@ -12,6 +12,7 @@ $gejalaTeratas = $repo->topSymptoms(5);
 $logTerbaru = $repo->unrecognizedLogs(5);
 $umpanBalik = $repo->feedbackStats();
 $penyebabNegatif = $repo->causesWithNegativeFeedback(5);
+$statistikTeknisi = $repo->technicianStats();
 
 $maksPenyebab = 1;
 foreach ($penyebabTeratas as $item) {
@@ -51,6 +52,16 @@ admin_header(
         <span>Umpan balik</span>
         <strong><?= (int) $umpanBalik['total'] ?></strong>
         <small class="muted"><?= (int) $umpanBalik['persen_tepat'] ?>% dinilai tepat</small>
+    </div>
+    <div class="stat-card<?= $statistikTeknisi['menunggu'] > 0 ? ' is-warning' : '' ?>">
+        <span>Teknisi terverifikasi</span>
+        <strong><?= (int) $statistikTeknisi['terverifikasi'] ?></strong>
+        <small class="muted"><?= (int) $statistikTeknisi['menunggu'] ?> menunggu verifikasi</small>
+    </div>
+    <div class="stat-card">
+        <span>Konsultasi teknisi</span>
+        <strong><?= (int) $statistikTeknisi['konsultasi'] ?></strong>
+        <small class="muted">rating <?= number_format($statistikTeknisi['rating_rata'], 1, ',', '.') ?></small>
     </div>
 </div>
 
@@ -145,7 +156,7 @@ admin_header(
             <?php else: ?>
                 <ul class="small" style="margin:0;padding-left:1.1rem;color:var(--muted)">
                     <?php foreach ($penyebabNegatif as $item): ?>
-                        <li><?= e($item['nama_penyebab']) ?> — <?= (int) $item['jumlah'] ?>x kurang tepat</li>
+                        <li><?= e($item['nama_penyebab']) ?> - <?= (int) $item['jumlah'] ?>x kurang tepat</li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
@@ -162,6 +173,7 @@ admin_header(
                 <li>Pastikan setiap penyebab memiliki <a href="<?= url('/admin/solusi.php') ?>">solusi bertahap</a>.</li>
                 <li>Tinjau <a href="<?= url('/admin/log_chat.php') ?>">log chatbot</a> secara berkala untuk menambah kata kunci.</li>
                 <li>Gunakan <a href="<?= url('/admin/umpan_balik.php') ?>">umpan balik diagnosis</a> untuk mengevaluasi bobot aturan.</li>
+                <li>Tinjau <a href="<?= url('/admin/teknisi.php') ?>">pendaftaran teknisi</a> agar pengguna mendapat rekomendasi yang terpercaya.</li>
                 <li>Jalankan <span class="mono">php tools/seed_check.php</span> untuk memeriksa konsistensi basis pengetahuan.</li>
             </ul>
             <div class="form-note" style="margin-top:1rem;margin-bottom:0">

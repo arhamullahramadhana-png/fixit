@@ -9,6 +9,8 @@ if (session_status() === PHP_SESSION_NONE) {
 date_default_timezone_set('Asia/Jakarta');
 
 define('APP_ROOT', dirname(__DIR__));
+define('CV_DIR', APP_ROOT . '/storage/cv');
+define('CV_MAX_BYTES', 5 * 1024 * 1024);
 
 // Tentukan URL dasar aplikasi, misalnya /pemrograman-web/fixit
 if (!defined('BASE_URL')) {
@@ -25,6 +27,7 @@ if (!defined('BASE_URL')) {
 
 require_once APP_ROOT . '/config/database.php';
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/wilayah.php';
 require_once __DIR__ . '/classes/Repository.php';
 require_once __DIR__ . '/classes/DiagnosisEngine.php';
 require_once __DIR__ . '/classes/AiFallback.php';

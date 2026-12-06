@@ -11,6 +11,7 @@ if (!$artikel) {
     http_response_code(404);
 }
 
+$tombolKembaliInline = (bool) $artikel;
 $pageTitle = $artikel ? $artikel['judul'] : 'Artikel tidak ditemukan';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -29,15 +30,18 @@ require __DIR__ . '/../includes/header.php';
 <?php else: ?>
     <div class="container">
         <div class="prose">
-            <nav class="breadcrumb" aria-label="Remah roti">
-                <a href="<?= url('/index.php') ?>">Beranda</a>
-                <span>/</span>
-                <a href="<?= url('/pages/artikel.php') ?>">Artikel</a>
-                <?php if ($artikel['nama_kategori']): ?>
+            <div class="page-crumb">
+                <?php require __DIR__ . '/../includes/back_link.php'; ?>
+                <nav class="breadcrumb" aria-label="Remah roti">
+                    <a href="<?= url('/index.php') ?>">Beranda</a>
                     <span>/</span>
-                    <a href="<?= url('/pages/artikel.php?kategori=' . (int) $artikel['category_id']) ?>"><?= e($artikel['nama_kategori']) ?></a>
-                <?php endif; ?>
-            </nav>
+                    <a href="<?= url('/pages/artikel.php') ?>">Artikel</a>
+                    <?php if ($artikel['nama_kategori']): ?>
+                        <span>/</span>
+                        <a href="<?= url('/pages/artikel.php?kategori=' . (int) $artikel['category_id']) ?>"><?= e($artikel['nama_kategori']) ?></a>
+                    <?php endif; ?>
+                </nav>
+            </div>
 
             <h1><?= e($artikel['judul']) ?></h1>
             <div class="article-meta" style="margin-bottom:1.6rem">

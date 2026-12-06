@@ -11,13 +11,13 @@ Dokumen ini mencatat skenario pengujian fungsional FIXIT beserta hasil aktualnya
 | PHP | 8.5.12 |
 | Database | MariaDB 10.11.16 (MySQL compatible) |
 | Database name | `fixit` |
-| Tanggal pengujian | 9 November 2026; fitur lupa kata sandi diuji 3 Desember 2026 |
+| Tanggal pengujian | 9 November 2026; fitur lupa kata sandi dan teknisi diuji 3 Desember 2026; CV, Maps, filter kota, dan dropdown wilayah diuji 4-5 Desember 2026; notifikasi, tombol kembali, rekomendasi per penyebab/tanpa login, dan teknisi contoh diuji 5-6 Desember 2026 |
 | Metode | Permintaan HTTP langsung, pemeriksaan status/isi halaman, dan verifikasi data di database |
 
 ## Ringkasan Hasil
 
-- Total skenario: **46**
-- Lulus: **46**
+- Total skenario: **80**
+- Lulus: **80**
 - Gagal: **0**
 - Pengujian logika basis pengetahuan: `php tools/seed_check.php` → **SEMUA PEMERIKSAAN LULUS**
 
@@ -71,6 +71,40 @@ Dokumen ini mencatat skenario pengujian fungsional FIXIT beserta hasil aktualnya
 | 44 | Reset sandi | Token kedaluwarsa atau format token salah | Link ditolak | Halaman "Link tidak valid" tampil | Lulus |
 | 45 | Reset sandi | Mengirim form tanpa token CSRF | Permintaan ditolak | HTTP 419 | Lulus |
 | 46 | Autentikasi | Login dengan sandi baru lalu dengan sandi lama | Sandi baru diterima, sandi lama ditolak | Login sandi baru berhasil; sandi lama gagal | Lulus |
+| 47 | Teknisi | Mendaftar akun teknisi baru | Akun dibuat dan diarahkan melengkapi profil | Redirect `profil_teknisi.php?wajib=1`; akun tersimpan dengan role `teknisi` | Lulus |
+| 48 | Teknisi | Mengirim profil teknisi tanpa CV atau tanpa kategori keahlian | Permintaan ditolak | Pesan "CV wajib diunggah" atau "Pilih minimal satu kategori keahlian" tampil | Lulus |
+| 49 | Teknisi | Menyimpan profil lengkap dengan CV PDF | Profil tersimpan dengan status menunggu dan CV privat | Status `menunggu`; `cv_path` terisi; dashboard menampilkan notice verifikasi | Lulus |
+| 50 | Admin | Menyetujui teknisi dari `admin/teknisi.php` | Status berubah menjadi terverifikasi dan teknisi tampil di direktori | Status `terverifikasi`, `diverifikasi_oleh` terisi, profil tampil di direktori | Lulus |
+| 51 | Profil | Login pengguna lama tanpa nomor HP | Diarahkan melengkapi profil sebelum melanjutkan | Redirect `profil.php?lengkapi=1`; setelah disimpan kembali ke halaman tujuan | Lulus |
+| 52 | Rekomendasi | Menyelesaikan diagnosis baru | Bagian teknisi yang cocok tampil | Maksimal 3 teknisi; badge "Sekota" muncul untuk teknisi di kota yang sama | Lulus |
+| 53 | Pengajuan | Mengundang teknisi dari hasil diagnosis | Pengajuan tersimpan dan chat belum terbuka | Offer `menunggu`, halaman pesan menampilkan pengajuan terkirim | Lulus |
+| 54 | Pengajuan | Teknisi mengajukan diri ke diagnosis terbuka | Pengajuan masuk ke dashboard teknisi | Offer `menunggu` dengan `initiated_by = teknisi` | Lulus |
+| 55 | Pengajuan | Pengguna menerima satu pengajuan saat ada pengajuan lain | Hanya satu pengajuan diterima; pengajuan lain otomatis ditolak | Offer terpilih `diterima`, offer lain pada diagnosis yang sama `ditolak` | Lulus |
+| 56 | Chat | Mengirim pesan lewat API dan polling | Pesan tersimpan dan muncul pada polling berikutnya | `ok = true`; pesan tampil di API dan halaman chat | Lulus |
+| 57 | Chat | Mengakses percakapan sebagai bukan peserta / setelah selesai | Permintaan ditolak | HTTP 403 untuk bukan peserta; HTTP 409 untuk percakapan selesai | Lulus |
+| 58 | Konsultasi | Menandai konsultasi selesai | Status selesai dan chat menjadi hanya-baca | Status `selesai`, form chat diganti notice hanya-baca, form rating tampil | Lulus |
+| 59 | Rating | Memberi rating dan ulasan setelah konsultasi selesai | Rating tersimpan dan tampil di profil publik | Rating 5 bintang dan ulasan tampil pada profil teknisi | Lulus |
+| 60 | Privasi | Melihat pengajuan sebelum diterima | Nama pengguna disamarkan dan nomor HP tidak tampil | Nama tampil sebagai "Pengguna C."; nomor HP tidak ada di halaman | Lulus |
+| 61 | Teknisi | Mengunggah CV selain PDF atau lebih dari 5 MB | Berkas ditolak | Pesan "CV harus berupa berkas PDF" atau "Ukuran CV maksimal 5 MB" tampil | Lulus |
+| 62 | Teknisi | Mengakses `unduh_cv.php` sebagai pengguna lain | Permintaan ditolak | HTTP 403; admin dan pemilik CV mendapat berkas PDF | Lulus |
+| 63 | Direktori | Memfilter teknisi berdasarkan kota | Daftar hanya menampilkan teknisi di kota terpilih | Pilihan kota berasal dari data teknisi terverifikasi; hasil filter sesuai | Lulus |
+| 64 | Direktori | Membuka tombol "Lihat lokasi di Google Maps" | Google Maps terbuka pada alamat toko/perusahaan | Tautan memakai `link_maps` bila diisi, atau pencarian dari alamat + kota | Lulus |
+| 65 | Direktori | Menggunakan filter kategori dan kota | Pencarian nama/keterampilan tidak lagi tersedia | Hanya field kategori dan kota yang tampil pada panel filter | Lulus |
+| 66 | Pendaftaran | Membuka halaman daftar pengguna dan teknisi | Kolom pencarian kota dengan saran lengkap tampil | Datalist berisi 514 kabupaten/kota dengan label 38 provinsi | Lulus |
+| 67 | Pendaftaran | Mendaftar dengan kota di luar daftar resmi | Permintaan ditolak | Pesan "Pilih kabupaten/kota dari daftar" tampil; akun tidak dibuat | Lulus |
+| 68 | Pendaftaran | Mendaftar dengan kabupaten/kota dari daftar | Akun dibuat dan kota tersimpan | Kota `Kota Bandung` tersimpan; redirect ke halaman riwayat | Lulus |
+| 69 | Profil | Menyimpan profil dengan kota lama dan kota resmi | Kota lama tetap dapat disimpan; kota resmi dapat dipilih | Saran `Bandung` dengan label `Data lama` tampil; `Kota Bandung` tersimpan dan terpilih kembali | Lulus |
+| 70 | Pencarian teknisi | Membuka `teknisi_cari.php` | Tidak ada kolom "Cari keluhan"; filter hanya kategori dan kota | HTTP 200; hanya dua field filter; dropdown kota berisi kota dari diagnosis terbuka | Lulus |
+| 71 | Notifikasi | Ada undangan chat berstatus menunggu | Badge menu Pesan dan banner undangan tampil | Badge bertambah; banner "1 undangan chat baru" dan tautan ke `pesan.php#undangan-masuk` tampil | Lulus |
+| 72 | Beranda | Membuka beranda pada lebar laptop 1024-1440 px | Navigasi, hero, judul section, dan grid kategori tidak meluap atau bertumpuk | Diverifikasi pada 1024, 1280, 1366, dan 1440 px; judul section vertikal dan rata kiri; grid kategori 2 kolom pada 1024 px dan 4 kolom pada 1366-1440 px; tidak ada overflow horizontal | Lulus |
+| 73 | Chat | Mengirim pesan dengan teks panjang dan memicu galat | Area pesan bergulir; input dan pesan galat tidak bertumpuk | `.chat-input-row` memisahkan textarea dan tombol; area pesan memakai `min-height: 0`; galat tampil di baris sendiri | Lulus |
+| 74 | Rating | Menyimpan rating setelah konsultasi selesai | Rating tersimpan dan pengguna diarahkan ke halaman pesan | Redirect ke `/pages/pesan.php`; rating tetap tersimpan saat gagal validasi | Lulus |
+| 75 | Navigasi | Membuka halaman menu utama, halaman detail/submenu, dan CRUD admin | Tombol Kembali hanya tampil di halaman submenu; halaman menu utama tidak menampilkan tombol | Beranda, Diagnosis, Artikel, Teknisi, Riwayat, Pesan, dasbor, login/daftar tanpa tombol; detail artikel/teknisi, chat, hasil, detail riwayat, profil, pencarian/diagnosis teknisi, dan CRUD admin menampilkan tombol yang menyatu dengan baris breadcrumb atau topbar admin; referer internal dipakai bila valid, jika tidak fallback ke halaman induk | Lulus |
+| 76 | Teknisi | Mengisi nama toko/perusahaan pada profil | Nama toko tersimpan dan tampil di UI teknisi | Kolom `nama_toko` tersimpan; tampil di direktori, profil publik, chat, dashboard, dan admin | Lulus |
+| 77 | Rekomendasi | Diagnosis dengan penyebab yang memiliki langkah butuh teknisi | Setiap penyebab menampilkan rekomendasi teknisi sendiri | Kartu "Butuh teknisi untuk penyebab ini?" muncul pada tiap penyebab; maksimal 2 teknisi relevan | Lulus |
+| 78 | Pendaftaran | Mengetik kota pada kolom pencarian | Saran kota muncul dan kota di luar daftar ditolak | Datalist berisi 514 kota dan 38 provinsi; validasi sisi klien dan server menolak kota tidak resmi; nilai lama tetap diterima saat edit profil | Lulus |
+| 79 | Data contoh | Mengimpor database baru dan seed teknisi contoh | Empat teknisi contoh tampil dengan kota, keahlian, nama toko, dan CV | Import `fixit.sql` menghasilkan 5 teknisi terverifikasi; 4 CV demo ada; `seed_teknisi_contoh.sql` aman dijalankan berulang | Lulus |
+| 80 | Rekomendasi | Menyelesaikan diagnosis tanpa login | Rekomendasi teknisi tetap tampil, tetapi undangan tidak dapat dikirim | Tiga kartu teknisi tampil; tombol Undang dan form undangan tidak ada; CTA Masuk/Daftar tampil; POST undangan tanpa login diarahkan ke `login.php` dan offer tidak dibuat | Lulus |
 
 > Catatan: seluruh skenario di atas dijalankan berulang setelah perubahan terakhir.
 

@@ -62,6 +62,23 @@ Umpan balik boleh dikirim tanpa login. Feedback digunakan admin untuk mengevalua
 
 Menu **Artikel** berisi panduan perbaikan per kategori. Klik artikel untuk membaca isi lengkap.
 
+### 2.7 Teknisi dan Konsultasi
+
+1. Setelah diagnosis selesai, bagian **Teknisi yang cocok** menampilkan teknisi terverifikasi. Setiap penyebab yang memiliki langkah **butuh teknisi** juga menampilkan rekomendasi teknisi khusus untuk penyebab tersebut.
+2. Klik **Undang** pada kartu teknisi, tulis pesan singkat, lalu kirim.
+3. Buka menu **Pesan** untuk melihat pengajuan masuk dan percakapan. Jumlah undangan chat yang masih menunggu tampil pada badge menu **Pesan** dan banner notifikasi.
+4. Setelah pengajuan diterima, chat terbuka. Nama lengkap dan nomor HP baru terlihat pada tahap ini.
+5. Setelah masalah selesai, klik **Tandai selesai** di halaman chat.
+6. Beri rating 1-5 dan ulasan. Setelah rating berhasil disimpan, Anda diarahkan kembali ke halaman **Pesan**. Rating dapat diubah dalam 7 hari.
+
+Teknisi juga dapat mengajukan diri. Daftar diagnosis terbuka tersedia di dashboard teknisi dan hanya mencakup diagnosis pengguna terdaftar dari 30 hari terakhir yang belum ditangani teknisi lain. Filter kota pada halaman ini berisi kota yang benar-benar memiliki diagnosis terbuka.
+
+Untuk mendaftar sebagai teknisi, buka **Daftar sebagai teknisi**, buat akun, lalu lengkapi **nama toko/perusahaan**, alamat toko, link Google Maps (opsional), keterampilan, kategori keahlian, dan unggah **CV berformat PDF (maksimal 5 MB)**. Nama toko tampil di direktori, profil publik, chat, dashboard, dan panel admin; jika dikosongkan, nama pribadi teknisi yang dipakai. CV hanya dapat dibuka oleh teknisi pemilik dan admin. Profil baru tampil di direktori setelah diverifikasi admin. Halaman **Teknisi** menyediakan filter kategori dan kota; tombol **Lihat lokasi di Google Maps** membuka alamat toko di aplikasi peta.
+
+### 2.8 Akun dan Profil
+
+Saat mendaftar dan mengubah profil, ketik nama kabupaten/kota pada kolom pencarian. Saran muncul dari daftar **514 kabupaten/kota di 38 provinsi** beserta nama provinsinya. Pilih salah satu saran agar validasi berhasil. Nilai kota lama yang tidak ada di daftar resmi tetap disimpan sebagai **(data lama)** supaya profil pengguna lama masih dapat diperbarui.
+
 ## 3. Panel Admin
 
 Masuk dengan akun admin, lalu buka menu **Admin**.
@@ -104,6 +121,10 @@ Menampilkan pesan yang tidak dikenali chatbot. Kolom **Sumber** menandai balasan
 
 Menampilkan statistik feedback dan daftar penilaian pengguna. Gunakan informasi ini untuk meninjau aturan yang terlalu luas atau bobot yang perlu disesuaikan.
 
+### 3.10 Teknisi
+
+Menu **Teknisi** menampilkan profil calon teknisi beserta alamat toko/perusahaan, tautan Google Maps, keahlian, kontak, dan tombol **Lihat CV**. Gunakan tombol **Setujui teknisi** untuk memverifikasi, atau **Tolak / beri catatan** untuk meminta perbaikan. Teknisi terverifikasi dapat dicabut statusnya bila diperlukan. Verifikasi menentukan apakah teknisi muncul di rekomendasi dan direktori publik.
+
 ## 4. Pemeriksaan Basis Pengetahuan
 
 Jalankan dari terminal:
@@ -130,6 +151,27 @@ Jika database dibuat sebelum fitur fallback AI ditambahkan, jalankan juga:
 mysql -u root fixit < database/migrasi_ai_fallback.sql
 ```
 
+Jika database dibuat sebelum fitur teknisi ditambahkan, jalankan:
+
+```bash
+mysql -u root fixit < database/migrasi_teknisi.sql
+```
+
+Jika database sudah memakai fitur teknisi tetapi belum memiliki kolom nama toko:
+
+```bash
+mysql -u root fixit < database/migrasi_nama_toko.sql
+```
+
+Untuk menambahkan empat teknisi contoh beserta CV demo:
+
+```bash
+mysql -u root fixit < database/seed_teknisi_contoh.sql
+php tools/buat_cv_contoh.php
+```
+
+Aplikasi juga menambahkan tabel dan kolom baru secara otomatis saat halaman pertama dibuka, sehingga migrasi manual bersifat opsional.
+
 ## 6. Masalah Umum
 
 | Masalah | Solusi |
@@ -141,6 +183,11 @@ mysql -u root fixit < database/migrasi_ai_fallback.sql
 | Hasil diagnosis kosong | Pilih lebih banyak gejala yang relevan |
 | Umpan balik gagal dikirim | Muat ulang halaman agar token sesi diperbarui |
 | Gambar artikel tidak muncul | Pastikan folder `assets/img` dapat ditulis dan format gambar didukung |
+| Teknisi tidak muncul di rekomendasi | Pastikan profil sudah diverifikasi admin dan memiliki kategori keahlian |
+| CV teknisi gagal diunggah | Pastikan berkas berformat PDF, ukuran maksimal 5 MB, dan folder `storage/cv` dapat ditulis |
+| Tombol Google Maps tidak muncul | Isi alamat toko/perusahaan; link Maps opsional karena sistem dapat membuat tautan pencarian otomatis |
+| Chat tidak bisa dikirim | Chat hanya terbuka setelah pengajuan diterima dan menjadi hanya-baca setelah konsultasi selesai |
+| Rating tidak bisa diubah | Perubahan rating hanya diperbolehkan dalam 7 hari setelah rating dibuat |
 
 ## 7. Catatan Keselamatan
 

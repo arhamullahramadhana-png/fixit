@@ -19,8 +19,10 @@
             <a href="<?= url('/pages/diagnosis.php') ?>">Diagnosis gejala</a>
             <a href="<?= url('/pages/chat.php') ?>">Chatbot konsultasi</a>
             <a href="<?= url('/pages/artikel.php') ?>">Artikel panduan</a>
+            <a href="<?= url('/pages/teknisi.php') ?>">Direktori teknisi</a>
             <?php if (is_logged_in()): ?>
                 <a href="<?= url('/pages/riwayat.php') ?>">Riwayat diagnosis</a>
+                <a href="<?= url('/pages/pesan.php') ?>">Pesan &amp; konsultasi</a>
             <?php endif; ?>
         </div>
 
@@ -36,6 +38,7 @@
 </footer>
 
 <script src="<?= asset('/assets/js/main.js') ?>" defer></script>
+<script src="<?= asset('/assets/js/kota-picker.js') ?>" defer></script>
 <?php if (!empty($withChatScript)): ?>
     <script src="<?= asset('/assets/js/chat.js') ?>" defer></script>
 <?php endif; ?>

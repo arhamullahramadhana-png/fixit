@@ -17,23 +17,27 @@ if (isset($_GET['id'])) {
     }
 }
 
+$tombolKembaliInline = true;
 $pageTitle = $detail ? 'Detail riwayat' : 'Riwayat diagnosis';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-header">
     <div class="container">
-        <nav class="breadcrumb" aria-label="Remah roti">
-            <a href="<?= url('/index.php') ?>">Beranda</a>
-            <span>/</span>
-            <?php if ($detail): ?>
-                <a href="<?= url('/pages/riwayat.php') ?>">Riwayat</a>
+        <div class="page-crumb">
+            <?php require __DIR__ . '/../includes/back_link.php'; ?>
+            <nav class="breadcrumb" aria-label="Remah roti">
+                <a href="<?= url('/index.php') ?>">Beranda</a>
                 <span>/</span>
-                <span>Detail</span>
-            <?php else: ?>
-                <span>Riwayat</span>
-            <?php endif; ?>
-        </nav>
+                <?php if ($detail): ?>
+                    <a href="<?= url('/pages/riwayat.php') ?>">Riwayat</a>
+                    <span>/</span>
+                    <span>Detail</span>
+                <?php else: ?>
+                    <span>Riwayat</span>
+                <?php endif; ?>
+            </nav>
+        </div>
         <h1><?= $detail ? 'Detail diagnosis' : 'Riwayat diagnosis' ?></h1>
         <p><?= $detail
             ? 'Diagnosis pada ' . e(format_tanggal($detail['waktu'], true)) . '.'
@@ -56,6 +60,8 @@ require __DIR__ . '/../includes/header.php';
             $itemsRingkasan[] = $item;
         }
         $ringkasanTeks = diagnosis_summary_text($itemsRingkasan, $gejala, $detail['waktu']);
+        $pemilikDiagnosis = (int) $pengguna['id'];
+        $adaRekomendasiPenyebab = false;
         ?>
 
         <div class="result-summary">
@@ -80,6 +86,13 @@ require __DIR__ . '/../includes/header.php';
                 <?php
                 $risiko = risk_meta($item['tingkat_risiko']);
                 $solusi = $item['solusi'];
+                $butuhTeknisi = false;
+                foreach ($solusi as $langkah) {
+                    if ((int) $langkah['butuh_teknisi'] === 1) {
+                        $butuhTeknisi = true;
+                        break;
+                    }
+                }
                 ?>
                 <article class="result-card<?= $index === 0 ? ' is-top' : '' ?>">
                     <div class="result-head">
@@ -110,10 +123,30 @@ require __DIR__ . '/../includes/header.php';
                                 </li>
                             <?php endforeach; ?>
                         </ol>
+
+                        <?php if ($butuhTeknisi): ?>
+                            <div class="solution-warning">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+                                </svg>
+                                <span>Penyebab ini memiliki langkah yang sebaiknya ditangani teknisi.</span>
+                            </div>
+                            <?php
+                            $causeId = (int) $item['cause_id'];
+                            require __DIR__ . '/../includes/teknisi_rekomendasi_penyebab.php';
+                            ?>
+                        <?php endif; ?>
                     </div>
                 </article>
             <?php endforeach; ?>
         </div>
+
+        <?php if (empty($adaRekomendasiPenyebab)): ?>
+            <?php
+            $pemilikDiagnosis = (int) $pengguna['id'];
+            require __DIR__ . '/../includes/teknisi_rekomendasi.php';
+            ?>
+        <?php endif; ?>
 
         <?php require __DIR__ . '/../includes/feedback_form.php'; ?>
 

@@ -130,7 +130,7 @@ Jika pesan tidak dikenali, chatbot dapat meneruskannya ke Google Gemini (bila `G
 | F01 | Pengguna dapat melihat kategori dan gejala kerusakan |
 | F02 | Pengguna dapat memilih gejala dan memperoleh peringkat penyebab |
 | F03 | Sistem menghitung skor dengan rule-based dan certainty factor |
-| F04 | Pengguna dapat melihat solusi bertahap dan peringatan teknisi |
+| F04 | Pengguna dapat melihat solusi bertahap, peringatan teknisi, dan rekomendasi teknisi per penyebab |
 | F05 | Pengguna dapat berkonsultasi melalui chatbot |
 | F06 | Pengguna dapat mendaftar, login, dan logout |
 | F07 | Pengguna yang login dapat menyimpan dan membuka riwayat diagnosis |
@@ -139,6 +139,15 @@ Jika pesan tidak dikenali, chatbot dapat meneruskannya ke Google Gemini (bila `G
 | F10 | Admin dapat mengelola kategori, gejala, penyebab, aturan, solusi, dan artikel |
 | F11 | Admin dapat meninjau log chatbot yang tidak dikenali |
 | F12 | Admin dapat melihat statistik diagnosis dan rekap umpan balik |
+| F13 | Pengguna mendapat rekomendasi teknisi dari hasil diagnosis dan dapat mengundangnya |
+| F14 | Calon teknisi dapat mendaftar, melengkapi profil dan CV, serta menunggu verifikasi admin |
+| F15 | Teknisi terverifikasi dapat melihat diagnosis terbuka dan mengajukan diri |
+| F16 | Pengguna dan teknisi dapat menerima/menolak pengajuan lalu berchat di dalam aplikasi |
+| F17 | Pengguna dapat menandai konsultasi selesai dan memberi rating teknisi |
+| F18 | Pengguna dan teknisi mendapat notifikasi undangan chat yang masih menunggu |
+| F19 | Halaman submenu memiliki tombol kembali ke halaman sebelumnya; halaman menu utama tidak menampilkannya |
+| F20 | Pengguna dapat mencari kabupaten/kota dengan pencarian instan saat daftar atau mengubah profil |
+| F21 | Teknisi dapat mengisi nama toko/perusahaan dan data contoh teknisi tersedia untuk demonstrasi |
 
 ### 3.2 Kebutuhan Non-Fungsional
 
@@ -166,12 +175,21 @@ Jika pesan tidak dikenali, chatbot dapat meneruskannya ke Google Gemini (bila `G
 4. Mengubah umpan balik.
 5. Mengatur ulang kata sandi lewat tautan email saat lupa.
 
+**Teknisi**
+
+1. Mendaftar akun teknisi, melengkapi nama dan alamat toko/perusahaan, profil keahlian, link Google Maps, dan mengunggah CV PDF.
+2. Menunggu verifikasi admin.
+3. Melihat diagnosis terbuka dan mengajukan diri.
+4. Menerima pengajuan, berchat dengan pengguna, dan melihat riwayat konsultasi.
+5. Menerima rating dan ulasan dari pengguna.
+
 **Admin**
 
 1. Login sebagai admin.
 2. Mengelola basis pengetahuan.
 3. Meninjau log chatbot.
 4. Melihat statistik dan umpan balik.
+5. Memverifikasi atau menolak profil teknisi, termasuk meninjau CV.
 
 ### 3.4 Arsitektur Aplikasi
 
@@ -225,7 +243,7 @@ Selesai
 
 | Tabel | Fungsi |
 |---|---|
-| `users` | Akun pengguna dan admin |
+| `users` | Akun pengguna, admin, dan teknisi beserta nomor HP serta kota |
 | `categories` | Kategori kerusakan |
 | `symptoms` | Gejala beserta kata kunci chatbot |
 | `causes` | Kemungkinan penyebab |
@@ -236,6 +254,11 @@ Selesai
 | `diagnosis_details` | Gejala yang dipilih pada diagnosis |
 | `diagnosis_results` | Skor penyebab pada diagnosis |
 | `diagnosis_feedback` | Umpan balik tepat/kurang tepat |
+| `technician_profiles` | Profil teknisi, nama dan alamat toko/perusahaan, link Google Maps, CV privat, dan status verifikasi |
+| `technician_skills` | Kategori keahlian teknisi |
+| `technician_offers` | Pengajuan/undangan dan status konsultasi |
+| `messages` | Pesan chat pada ruang konsultasi |
+| `technician_ratings` | Rating dan ulasan teknisi |
 | `articles` | Artikel panduan |
 | `chat_logs` | Log pesan chatbot |
 
@@ -311,9 +334,13 @@ fixit/
 │   └── img/
 ├── database/
 │   ├── fixit.sql
-│   └── migrasi_umpan_balik.sql
+│   ├── migrasi_umpan_balik.sql
+│   ├── migrasi_nama_toko.sql
+│   └── seed_teknisi_contoh.sql
 ├── docs/
-└── tools/seed_check.php
+└── tools/
+    ├── seed_check.php
+    └── buat_cv_contoh.php
 ```
 
 ### 4.3 Modul Utama
@@ -322,8 +349,9 @@ fixit/
 2. **DiagnosisEngine** — menghitung kecocokan, skor aturan, dan penggabungan certainty factor.
 3. **Chatbot** — mengekstrak gejala dari pesan, memilih pertanyaan lanjutan, dan menyusun hasil konsultasi.
 4. **Halaman diagnosis dan hasil** — menampilkan pilihan gejala, peringkat penyebab, solusi, alasan aturan, serta tombol cetak/salin ringkasan.
-5. **Panel admin** — CRUD basis pengetahuan, log chatbot, statistik, dan rekap umpan balik.
-6. **API JSON** — menyediakan data gejala, diagnosis, dan chatbot untuk kebutuhan antarmuka.
+5. **Panel admin** - CRUD basis pengetahuan, log chatbot, statistik, rekap umpan balik, dan verifikasi teknisi.
+6. **Modul teknisi** - pendaftaran, profil keahlian, nama dan alamat toko, tautan Google Maps, CV privat, rekomendasi per penyebab, notifikasi undangan, pengajuan, chat, dan rating.
+7. **API JSON** - menyediakan data gejala, diagnosis, chatbot, dan pesan konsultasi untuk kebutuhan antarmuka.
 
 ### 4.4 Contoh Implementasi Perhitungan
 
@@ -345,7 +373,7 @@ foreach ($data['aturan'] as $aturan) {
 - CSRF: token per session pada seluruh form dan API.
 - SQL injection: PDO prepared statement.
 - XSS: helper `e()` untuk escaping output.
-- Otorisasi: `require_login()`, `require_admin()`, dan pengecekan kepemilikan riwayat/umpan balik.
+- Otorisasi: `require_login()`, `require_admin()`, `require_teknisi()`, `require_teknisi_verified()`, dan pengecekan kepemilikan diagnosis/pengajuan/percakapan.
 - Upload gambar: validasi MIME, ukuran maksimal 2 MB, dan nama file unik.
 
 ---
@@ -378,7 +406,7 @@ Perintah `php tools/seed_check.php` menghasilkan:
 
 ### 5.3 Hasil Pengujian Black-Box
 
-Ringkasan: **46 skenario lulus, 0 gagal**. Rincian lengkap tersedia di `docs/pengujian-blackbox.md`.
+Ringkasan: **80 skenario lulus, 0 gagal**. Rincian lengkap tersedia di `docs/pengujian-blackbox.md`.
 
 Contoh hasil diagnosis:
 
@@ -443,12 +471,17 @@ Contoh hasil diagnosis:
 
 ### A. Akun Contoh
 
-| Peran | Email | Kata Sandi |
-|---|---|---|
-| Admin | `admin@fixit.test` | `admin123` |
-| Pengguna | `user@fixit.test` | `user123` |
+| Peran | Email | Kata Sandi | Toko |
+|---|---|---|---|
+| Admin | `admin@fixit.test` | `admin123` | - |
+| Pengguna | `user@fixit.test` | `user123` | - |
+| Teknisi | `teknisi@fixit.test` | `teknisi123` | FIXIT Computer Service |
+| Teknisi | `teknisi.bandung@fixit.test` | `teknisi123` | Rizky Computer |
+| Teknisi | `teknisi.surabaya@fixit.test` | `teknisi123` | Siti Laptop Care |
+| Teknisi | `teknisi.yogyakarta@fixit.test` | `teknisi123` | Budi Tech Service |
+| Teknisi | `teknisi.medan@fixit.test` | `teknisi123` | Dewi Gadget Repair |
 
-> Ganti kata sandi sebelum menggunakan aplikasi di lingkungan nyata.
+> Ganti kata sandi sebelum menggunakan aplikasi di lingkungan nyata. Empat teknisi contoh tambahan sudah memakai CV demo di `storage/cv/contoh-*.pdf`.
 
 ### B. Cara Menjalankan
 
@@ -456,7 +489,8 @@ Contoh hasil diagnosis:
 2. Impor `database/fixit.sql` ke database `fixit`.
 3. Sesuaikan `config/database.php` bila perlu.
 4. Buka `http://localhost/fixit`.
-5. Untuk database lama, impor `database/migrasi_umpan_balik.sql`.
+5. Untuk database lama, impor `database/migrasi_umpan_balik.sql`; jika belum memiliki kolom nama toko, impor `database/migrasi_nama_toko.sql`.
+6. Untuk menambahkan teknisi contoh pada database lama, impor `database/seed_teknisi_contoh.sql`, lalu jalankan `php tools/buat_cv_contoh.php`.
 
 ### C. Perintah Pemeriksaan
 

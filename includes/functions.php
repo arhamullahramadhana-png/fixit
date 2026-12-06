@@ -230,6 +230,97 @@ function nav_active(string ...$files): string
     return in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), $files, true) ? ' is-active' : '';
 }
 
+/**
+ * URL halaman sebelumnya yang aman untuk tombol kembali.
+ *
+ * Hanya memakai referer dari host yang sama; jika tidak tersedia, memakai
+ * fallback internal. Mengembalikan null hanya bila fallback dikosongkan.
+ */
+function previous_page_url(string $fallback = '/index.php'): ?string
+{
+    $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    if ($referer !== '') {
+        $refererHost = parse_url($referer, PHP_URL_HOST);
+        $host = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST);
+        if (is_string($refererHost) && is_string($host)
+            && strtolower($refererHost) === strtolower($host)) {
+            $path = (string) parse_url($referer, PHP_URL_PATH);
+            $query = (string) parse_url($referer, PHP_URL_QUERY);
+            $fragment = (string) parse_url($referer, PHP_URL_FRAGMENT);
+
+            if ($path !== '') {
+                $currentPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+                $currentQuery = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
+                if ($path !== $currentPath || $query !== $currentQuery) {
+                    return $path
+                        . ($query !== '' ? '?' . $query : '')
+                        . ($fragment !== '' ? '#' . $fragment : '');
+                }
+            }
+        }
+    }
+
+    return $fallback !== '' ? url($fallback) : null;
+}
+
+/**
+ * Halaman induk untuk tombol kembali pada halaman submenu.
+ * Mengembalikan null untuk halaman menu utama agar tombol tidak ditampilkan.
+ */
+function halaman_induk_kembali(): ?string
+{
+    $skrip = basename(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+
+    if ($skrip === 'riwayat.php') {
+        return isset($_GET['id']) && (int) $_GET['id'] > 0 ? '/pages/riwayat.php' : null;
+    }
+
+    if ($skrip === 'profil.php') {
+        if (is_admin()) {
+            return '/admin/index.php';
+        }
+        if (is_teknisi()) {
+            return '/pages/teknisi_dashboard.php';
+        }
+        return is_logged_in() ? '/pages/riwayat.php' : '/index.php';
+    }
+
+    $peta = [
+        'artikel_detail.php'     => '/pages/artikel.php',
+        'teknisi_detail.php'     => '/pages/teknisi.php',
+        'percakapan.php'         => '/pages/pesan.php',
+        'hasil.php'              => '/pages/diagnosis.php',
+        'profil_teknisi.php'     => '/pages/teknisi_dashboard.php',
+        'teknisi_cari.php'       => '/pages/teknisi_dashboard.php',
+        'teknisi_diagnosis.php'  => '/pages/teknisi_cari.php',
+    ];
+
+    return $peta[$skrip] ?? null;
+}
+
+/**
+ * Tautan tombol kembali khusus halaman submenu.
+ * Referer internal dipakai jika tersedia; jika tidak, kembali ke halaman induk.
+ */
+function submenu_back_url(): ?string
+{
+    $induk = halaman_induk_kembali();
+    if ($induk === null) {
+        return null;
+    }
+
+    $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    if ($referer !== '') {
+        $refererPath = (string) parse_url($referer, PHP_URL_PATH);
+        $berkasReferer = basename(str_replace('\\', '/', $refererPath));
+        if (in_array($berkasReferer, ['login.php', 'daftar.php', 'daftar_teknisi.php', 'lupa_sandi.php', 'reset_sandi.php'], true)) {
+            return url($induk);
+        }
+    }
+
+    return previous_page_url($induk);
+}
+
 /** Bungkus pesan galat validasi. */
 function validasi_gagal(string $pesan, string $kembali): never
 {
@@ -272,4 +363,203 @@ function diagnosis_summary_text(array $items, array $gejala, ?string $waktu = nu
     $baris[] = 'Untuk kerusakan berisiko seperti baterai menggembung atau bau terbakar, hentikan pemakaian dan hubungi teknisi.';
 
     return implode("\n", $baris);
+}
+
+/** Normalisasi nomor HP Indonesia ke format 08xxxxxxxxxx. */
+function normalize_phone(string $phone): ?string
+{
+    $digit = preg_replace('/\D+/', '', $phone) ?? '';
+    if (str_starts_with($digit, '62')) {
+        $digit = '0' . substr($digit, 2);
+    } elseif (str_starts_with($digit, '8')) {
+        $digit = '0' . $digit;
+    }
+
+    if (!preg_match('/^08[1-9][0-9]{7,10}$/', $digit)) {
+        return null;
+    }
+
+    return $digit;
+}
+
+/** Tautan WhatsApp dari nomor yang sudah dinormalisasi. */
+function phone_wa_url(string $phone): string
+{
+    $digit = preg_replace('/\D+/', '', $phone) ?? '';
+    if (str_starts_with($digit, '0')) {
+        $digit = '62' . substr($digit, 1);
+    }
+    return 'https://wa.me/' . $digit;
+}
+
+/** Validasi tautan lokasi Google Maps yang ditempel teknisi. */
+function maps_url_valid(string $url): bool
+{
+    $url = trim($url);
+    if ($url === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
+        return false;
+    }
+
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $path = (string) parse_url($url, PHP_URL_PATH);
+
+    if ($host === 'maps.app.goo.gl') {
+        return true;
+    }
+    if ($host === 'goo.gl') {
+        return str_starts_with($path, '/maps');
+    }
+    if ($host === 'maps.google.com') {
+        return true;
+    }
+    if ($host === 'google.com' || $host === 'www.google.com') {
+        return str_starts_with($path, '/maps');
+    }
+    if (preg_match('/(^|\.)google\.[a-z.]+$/', $host) === 1) {
+        return str_starts_with($path, '/maps');
+    }
+
+    return false;
+}
+
+/**
+ * Tautan Google Maps untuk profil teknisi.
+ * Pakai tautan yang diisi teknisi bila valid, jika tidak buat pencarian dari alamat.
+ */
+function google_maps_url(string $alamat, string $kota = '', ?string $linkMaps = null): ?string
+{
+    $linkMaps = trim((string) $linkMaps);
+    if (maps_url_valid($linkMaps)) {
+        return $linkMaps;
+    }
+
+    $query = trim($alamat);
+    if ($kota !== '' && mb_stripos($query, $kota) === false) {
+        $query .= ', ' . $kota;
+    }
+    if ($query === '') {
+        return null;
+    }
+
+    return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query);
+}
+
+/**
+ * Simpan CV teknisi ke storage/cv dengan nama acak.
+ *
+ * @return array{path: ?string, nama: ?string, error: string}
+ */
+function simpan_cv(array $berkas): array
+{
+    $kodeError = (int) ($berkas['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($kodeError === UPLOAD_ERR_NO_FILE) {
+        return ['path' => null, 'nama' => null, 'error' => 'CV wajib diunggah.'];
+    }
+    if ($kodeError === UPLOAD_ERR_INI_SIZE || $kodeError === UPLOAD_ERR_FORM_SIZE) {
+        return ['path' => null, 'nama' => null, 'error' => 'Ukuran CV melebihi batas unggah server (maksimal 5 MB).'];
+    }
+    if ($kodeError !== UPLOAD_ERR_OK) {
+        return ['path' => null, 'nama' => null, 'error' => 'CV gagal diunggah. Coba lagi.'];
+    }
+
+    if ((int) ($berkas['size'] ?? 0) > CV_MAX_BYTES) {
+        return ['path' => null, 'nama' => null, 'error' => 'Ukuran CV maksimal 5 MB.'];
+    }
+
+    $tmp = (string) ($berkas['tmp_name'] ?? '');
+    if ($tmp === '' || !is_uploaded_file($tmp)) {
+        return ['path' => null, 'nama' => null, 'error' => 'Berkas CV tidak valid.'];
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($tmp) ?: '';
+    $awalan = file_get_contents($tmp, false, null, 0, 5);
+    if ($mime !== 'application/pdf' || !is_string($awalan) || !str_starts_with($awalan, '%PDF-')) {
+        return ['path' => null, 'nama' => null, 'error' => 'CV harus berupa berkas PDF.'];
+    }
+
+    if (!is_dir(CV_DIR) && !mkdir(CV_DIR, 0775, true) && !is_dir(CV_DIR)) {
+        return ['path' => null, 'nama' => null, 'error' => 'Folder penyimpanan CV tidak dapat dibuat.'];
+    }
+
+    $namaAsli = trim((string) ($berkas['name'] ?? 'CV.pdf'));
+    $namaAsli = preg_replace('/[^\pL\pN ._\-()]+/u', '', $namaAsli) ?? '';
+    $namaAsli = trim(mb_substr($namaAsli, 0, 120));
+    if ($namaAsli === '') {
+        $namaAsli = 'CV.pdf';
+    }
+    if (!str_ends_with(strtolower($namaAsli), '.pdf')) {
+        $namaAsli .= '.pdf';
+    }
+
+    $namaBerkas = 'cv-' . bin2hex(random_bytes(16)) . '.pdf';
+    if (!move_uploaded_file($tmp, CV_DIR . '/' . $namaBerkas)) {
+        return ['path' => null, 'nama' => null, 'error' => 'CV gagal disimpan. Coba lagi.'];
+    }
+
+    return ['path' => 'storage/cv/' . $namaBerkas, 'nama' => $namaAsli, 'error' => ''];
+}
+
+/** Hapus berkas CV lama bila berada di folder penyimpanan aplikasi. */
+function hapus_cv(?string $path): void
+{
+    $path = str_replace('\\', '/', (string) $path);
+    if (!str_starts_with($path, 'storage/cv/')) {
+        return;
+    }
+
+    $berkas = APP_ROOT . '/' . $path;
+    if (is_file($berkas)) {
+        @unlink($berkas);
+    }
+}
+
+/** Apakah berkas CV tersimpan dan masih ada di disk. */
+function cv_file_exists(?string $path): bool
+{
+    $path = str_replace('\\', '/', (string) $path);
+    return str_starts_with($path, 'storage/cv/') && is_file(APP_ROOT . '/' . $path);
+}
+
+/** Samarkan nama pengguna pada daftar diagnosis yang dilihat teknisi. */
+function nama_samar(string $nama): string
+{
+    $nama = trim(preg_replace('/\s+/', ' ', $nama) ?? '');
+    if ($nama === '') {
+        return 'Pengguna';
+    }
+
+    $bagian = explode(' ', $nama);
+    if (count($bagian) === 1) {
+        return mb_strtoupper(mb_substr($nama, 0, 1)) . '.';
+    }
+
+    $akhir = end($bagian);
+    return $bagian[0] . ' ' . mb_strtoupper(mb_substr($akhir, 0, 1)) . '.';
+}
+
+/** Inisial untuk avatar. */
+function inisial(string $nama): string
+{
+    $nama = trim($nama);
+    return $nama === '' ? '?' : mb_strtoupper(mb_substr($nama, 0, 1));
+}
+
+/** Label dan kelas badge untuk status pengajuan. */
+function offer_status_meta(string $status): array
+{
+    return match ($status) {
+        'diterima'  => ['label' => 'Diterima', 'class' => 'badge-green'],
+        'selesai'   => ['label' => 'Selesai', 'class' => 'badge-green'],
+        'ditolak'   => ['label' => 'Ditolak', 'class' => 'badge-danger'],
+        'dibatalkan' => ['label' => 'Dibatalkan', 'class' => 'badge-neutral'],
+        default     => ['label' => 'Menunggu', 'class' => 'badge-warning'],
+    };
+}
+
+/** Tampilkan bintang rating sebagai teks. */
+function rating_bintang(float $rata): string
+{
+    $penuh = (int) round($rata);
+    return str_repeat('&#9733;', max(0, min(5, $penuh))) . str_repeat('&#9734;', max(0, 5 - $penuh));
 }

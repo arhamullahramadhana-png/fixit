@@ -43,6 +43,7 @@ if (is_post()) {
         'items'        => $items,
         'gejala_ids'   => $ids,
         'diagnosis_id' => $diagnosisId,
+        'pemilik_id'   => is_logged_in() ? (int) current_user()['id'] : null,
         'waktu'        => date('Y-m-d H:i:s'),
     ];
 
@@ -60,19 +61,23 @@ $diagnosisId = (int) ($data['diagnosis_id'] ?? 0);
 $feedback = $diagnosisId > 0 ? $repo->feedbackForDiagnosis($diagnosisId) : null;
 $ringkasanTeks = $data ? diagnosis_summary_text($data['items'], $gejala, $data['waktu'] ?? null) : '';
 
+$tombolKembaliInline = true;
 $pageTitle = 'Hasil diagnosis';
 require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-header">
     <div class="container">
-        <nav class="breadcrumb" aria-label="Remah roti">
-            <a href="<?= url('/index.php') ?>">Beranda</a>
-            <span>/</span>
-            <a href="<?= url('/pages/diagnosis.php') ?>">Diagnosis</a>
-            <span>/</span>
-            <span>Hasil</span>
-        </nav>
+        <div class="page-crumb">
+            <?php require __DIR__ . '/../includes/back_link.php'; ?>
+            <nav class="breadcrumb" aria-label="Remah roti">
+                <a href="<?= url('/index.php') ?>">Beranda</a>
+                <span>/</span>
+                <a href="<?= url('/pages/diagnosis.php') ?>">Diagnosis</a>
+                <span>/</span>
+                <span>Hasil</span>
+            </nav>
+        </div>
         <h1>Kemungkinan penyebab</h1>
         <p>Diurutkan berdasarkan kecocokan gejala dan bobot aturan. Gunakan sebagai perkiraan awal, bukan diagnosis pasti.</p>
     </div>
@@ -92,15 +97,8 @@ require __DIR__ . '/../includes/header.php';
         <?php
         $jumlahPenyebab = count($data['items']);
         $teratas = $data['items'][0];
-        $adaTeknisi = false;
-        foreach ($data['items'] as $item) {
-            foreach ($item['solusi'] as $langkah) {
-                if ((int) $langkah['butuh_teknisi'] === 1) {
-                    $adaTeknisi = true;
-                    break 2;
-                }
-            }
-        }
+        $pemilikDiagnosis = $data['pemilik_id'] ?? null;
+        $adaRekomendasiPenyebab = false;
         ?>
 
         <div class="result-summary">
@@ -126,7 +124,16 @@ require __DIR__ . '/../includes/header.php';
 
         <div class="result-list">
             <?php foreach ($data['items'] as $index => $item): ?>
-                <?php $risiko = risk_meta($item['tingkat_risiko']); ?>
+                <?php
+                $risiko = risk_meta($item['tingkat_risiko']);
+                $butuhTeknisi = false;
+                foreach ($item['solusi'] as $langkah) {
+                    if ((int) $langkah['butuh_teknisi'] === 1) {
+                        $butuhTeknisi = true;
+                        break;
+                    }
+                }
+                ?>
                 <article class="result-card<?= $index === 0 ? ' is-top' : '' ?>">
                     <div class="result-head">
                         <span class="rank-badge" aria-hidden="true"><?= $index + 1 ?></span>
@@ -163,13 +170,19 @@ require __DIR__ . '/../includes/header.php';
                             <?php endforeach; ?>
                         </ol>
 
-                        <?php if ($adaTeknisi): ?>
+                        <?php if ($butuhTeknisi): ?>
                             <div class="solution-warning">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
                                 </svg>
                                 <span>Sebagian langkah bertanda memerlukan teknisi. Bila perangkat panas berlebih, berbau terbakar, atau baterai menggembung, hentikan pemakaian dan hubungi teknisi.</span>
                             </div>
+                            <?php if ($diagnosisId > 0): ?>
+                                <?php
+                                $causeId = (int) $item['cause_id'];
+                                require __DIR__ . '/../includes/teknisi_rekomendasi_penyebab.php';
+                                ?>
+                            <?php endif; ?>
                         <?php endif; ?>
 
                         <details class="why">
@@ -197,6 +210,14 @@ require __DIR__ . '/../includes/header.php';
                 </article>
             <?php endforeach; ?>
         </div>
+
+        <?php if (!empty($data['diagnosis_id']) && empty($adaRekomendasiPenyebab)): ?>
+            <?php
+            $diagnosisId = (int) $data['diagnosis_id'];
+            $pemilikDiagnosis = $data['pemilik_id'] ?? null;
+            require __DIR__ . '/../includes/teknisi_rekomendasi.php';
+            ?>
+        <?php endif; ?>
 
         <div class="result-actions">
             <a class="btn btn-outline" href="<?= url('/pages/diagnosis.php?edit=1') ?>">Ubah gejala</a>

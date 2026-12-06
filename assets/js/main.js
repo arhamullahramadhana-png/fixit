@@ -30,6 +30,16 @@
         }, 7000);
     });
 
+    // Tutup banner notifikasi undangan
+    document.querySelectorAll('[data-notif-close]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var notif = button.closest('[data-notif]');
+            if (notif) {
+                notif.remove();
+            }
+        });
+    });
+
     // Konfirmasi hapus
     document.querySelectorAll('[data-confirm]').forEach(function (form) {
         form.addEventListener('submit', function (event) {

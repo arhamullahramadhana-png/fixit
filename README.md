@@ -37,6 +37,7 @@ Pengguna sering tidak mengetahui penyebab kerusakan pada laptop atau komputernya
 - Memberikan rekomendasi solusi awal yang aman dan bertahap.
 - Menyediakan chatbot konsultasi agar proses diagnosis terasa seperti berbicara dengan teknisi.
 - Menyediakan riwayat diagnosis dan artikel panduan perbaikan sebagai referensi.
+- Menghubungkan pengguna dengan teknisi terverifikasi lewat pengajuan, chat, dan rating.
 - Menyediakan pengelolaan basis pengetahuan (CRUD) bagi admin.
 
 ## Fitur Utama
@@ -52,12 +53,30 @@ Pengguna sering tidak mengetahui penyebab kerusakan pada laptop atau komputernya
 - **Ringkasan diagnosis**: cetak atau salin ringkasan untuk dikirim ke teknisi.
 - **Artikel panduan perbaikan**: panduan per kategori dengan gambar.
 - **Chatbot konsultasi kerusakan**: menanyakan gejala tambahan secara bertahap, dengan fallback AI opsional untuk pesan yang tidak dikenali basis aturan.
+- **Rekomendasi teknisi**: hasil diagnosis menampilkan teknisi terverifikasi berdasarkan kategori gejala, rating, dan kota; setiap penyebab yang butuh teknisi juga mendapat rekomendasi sendiri.
+- **Undangan dan pengajuan**: pengguna dapat mengundang teknisi dari hasil diagnosis; teknisi juga dapat mengajukan diri ke diagnosis terbuka.
+- **Notifikasi undangan**: badge menu Pesan dan banner menampilkan jumlah undangan chat yang masih menunggu.
+- **Profil teknisi publik**: nama/alamat toko dengan tautan Google Maps, keahlian, pengalaman, dan ulasan pengguna.
+- **Chat dalam aplikasi**: percakapan dibuka setelah pengajuan diterima, tanpa perlu bertukar nomor telepon lebih dulu.
+- **Rating**: bintang 1-5 dan ulasan setelah konsultasi selesai, dapat diubah dalam 7 hari; setelah tersimpan pengguna kembali ke halaman Pesan.
+- **Privasi**: nama pengguna disamarkan dan nomor HP disembunyikan sampai pengajuan diterima.
+- **Pilihan wilayah**: formulir pendaftaran dan profil memakai pencarian instan dengan saran 514 kabupaten/kota dari 38 provinsi beserta nama provinsinya.
+- **Navigasi**: tombol Kembali tersedia di halaman publik, pengguna, teknisi, dan admin.
+
+### Teknisi
+- Pendaftaran akun teknisi terpisah dengan verifikasi admin.
+- Profil berisi nama dan alamat toko/perusahaan, link Google Maps opsional, keterampilan, kategori keahlian, dan CV PDF wajib.
+- CV disimpan privat dan hanya dapat dibuka teknisi pemilik serta admin.
+- Dashboard pengajuan masuk, undangan terkirim, konsultasi aktif, dan riwayat.
+- Daftar diagnosis terbuka dari pengguna terdaftar dalam 30 hari terakhir.
+- Chat dengan pengguna dan nomor kontak yang terbuka setelah pengajuan diterima.
 
 ### Admin
 - CRUD kategori, gejala, penyebab, aturan, solusi, dan artikel.
 - Peninjauan log chatbot (pesan yang tidak dikenali) untuk memperkaya basis pengetahuan.
 - Rekap umpan balik pengguna dan daftar penyebab yang paling sering dinilai kurang tepat.
-- Statistik: penyebab paling sering terdiagnosis dan gejala yang paling sering dipilih.
+- Verifikasi, penolakan, dan pencabutan status teknisi.
+- Statistik: penyebab paling sering terdiagnosis, gejala yang paling sering dipilih, jumlah teknisi, dan konsultasi.
 
 ## Ruang Lingkup
 
@@ -92,6 +111,9 @@ fixit/
 │   ├── auth.php
 │   ├── bootstrap.php
 │   ├── feedback_form.php   # formulir umpan balik diagnosis
+│   ├── wilayah.php         # helper pencarian kabupaten/kota
+│   ├── data/
+│   │   └── kota_indonesia.php
 │   └── classes/
 │       ├── Repository.php
 │       ├── DiagnosisEngine.php
@@ -106,7 +128,12 @@ fixit/
 │   ├── artikel.php
 │   ├── artikel_detail.php
 │   ├── login.php
-│   └── daftar.php
+│   ├── daftar.php
+│   ├── daftar_teknisi.php
+│   ├── profil_teknisi.php
+│   ├── teknisi.php
+│   ├── teknisi_detail.php
+│   └── unduh_cv.php
 ├── api/
 │   ├── chatbot.php
 │   ├── diagnose.php
@@ -128,14 +155,20 @@ fixit/
 ├── database/
 │   ├── fixit.sql
 │   ├── migrasi_umpan_balik.sql
-│   └── migrasi_ai_fallback.sql
+│   ├── migrasi_ai_fallback.sql
+│   ├── migrasi_teknisi.sql
+│   ├── migrasi_nama_toko.sql
+│   └── seed_teknisi_contoh.sql
+├── storage/
+│   └── cv/                # CV teknisi (privat, tidak diakses langsung)
 ├── docs/
 │   ├── laporan-proyek.md
 │   ├── pengujian-blackbox.md
 │   ├── instrumen-evaluasi.md
 │   └── panduan-pengguna.md
 ├── tools/
-│   └── seed_check.php
+│   ├── seed_check.php
+│   └── buat_cv_contoh.php
 └── README.md
 ```
 
@@ -199,11 +232,20 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 4. **Hasil**: tampilkan penyebab teratas dan solusi awal.
 5. **Fallback**: jika input tidak dikenali, chatbot mencoba menjawab lewat AI (bila `GEMINI_API_KEY` diatur). Jawaban AI hanya ditambahkan ke percakapan dan tidak mengubah gejala atau hasil diagnosis. Bila AI nonaktif/gagal, tampilkan pesan fallback lama. Semua kasus dicatat ke `chat_logs` dengan `dikenali = 0` dan penanda `sumber` (`aturan` atau `ai`) untuk ditinjau admin.
 
+## Alur Konsultasi Teknisi
+
+1. **Pendaftaran**: calon teknisi membuat akun di `daftar_teknisi`, lalu mengisi alamat toko/perusahaan, link Google Maps (opsional), keterampilan, kategori keahlian, dan mengunggah CV PDF.
+2. **Verifikasi**: admin meninjau profil dan CV di `admin/teknisi.php` dan menyetujui atau menolak dengan catatan.
+3. **Rekomendasi**: setelah pengguna menyelesaikan diagnosis, sistem menampilkan maksimal tiga teknisi terverifikasi. Urutannya: kecocokan kategori gejala, rating, lalu kesamaan kota.
+4. **Pengajuan**: pengguna dapat mengundang teknisi, atau teknisi mengajukan diri dari daftar diagnosis terbuka. Pengguna hanya dapat menerima satu pengajuan per diagnosis; pengajuan lain otomatis ditolak.
+5. **Chat**: setelah diterima, percakapan dibuka di `percakapan.php`. Nama lengkap dan nomor HP pengguna baru terlihat oleh teknisi pada tahap ini. Chat memakai polling AJAX sekitar 4 detik dan tetap memiliki fallback formulir biasa.
+6. **Selesai dan rating**: pengguna menandai konsultasi selesai, lalu memberi rating 1-5 dan ulasan. Rating dapat diubah dalam 7 hari dan tampil di profil publik teknisi.
+
 ## Rancangan Database
 
 | Tabel | Isi utama |
 |---|---|
-| `users` | id, nama, email, password_hash, role |
+| `users` | id, nama, email, password_hash, no_hp, kota, role (`user`/`admin`/`teknisi`) |
 | `categories` | id, nama_kategori |
 | `symptoms` | id, category_id, kode, pertanyaan/gejala, kata_kunci |
 | `causes` | id, kode, nama_penyebab, deskripsi, tingkat_risiko |
@@ -215,6 +257,11 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 | `diagnosis_results` | diagnosis_id, cause_id, skor, urutan |
 | `diagnosis_feedback` | diagnosis_id, user_id, penilaian, catatan, waktu |
 | `password_resets` | user_id, token_hash, expires_at, used_at, created_at, requested_ip |
+| `technician_profiles` | user_id, nama_toko, alamat toko/perusahaan, link_maps, cv_path, cv_nama, keterampilan, status verifikasi, catatan admin |
+| `technician_skills` | technician_user_id, category_id |
+| `technician_offers` | diagnosis_id, user_id, teknisi_id, initiated_by, pesan, status, waktu respons/selesai |
+| `messages` | offer_id, sender_id, isi, dibaca_pada, dibuat_pada |
+| `technician_ratings` | offer_id, teknisi_id, user_id, bintang (1-5), ulasan |
 | `articles` | id, category_id, judul, isi, gambar |
 | `chat_logs` | id, user_id, pesan, balasan, dikenali (0/1), sumber (`aturan`/`ai`), waktu |
 
@@ -228,15 +275,20 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 | `hasil` | Peringkat penyebab, solusi bertahap, dan umpan balik |
 | `riwayat` | Daftar diagnosis sebelumnya dan detail umpan balik |
 | `artikel` | Daftar dan detail panduan perbaikan |
-| `login` / `daftar` | Autentikasi pengguna |
+| `login` / `daftar` / `daftar_teknisi` | Autentikasi pengguna dan pendaftaran teknisi |
+| `profil` / `profil_teknisi` | Data akun, nomor HP, kota, serta profil keahlian teknisi, alamat toko, link Maps, dan CV |
+| `teknisi` / `teknisi_detail` | Direktori teknisi terverifikasi dan profil publik |
+| `teknisi_dashboard` / `teknisi_cari` / `teknisi_diagnosis` | Dashboard, daftar diagnosis terbuka, dan detail pengajuan teknisi |
+| `pesan` / `percakapan` | Pengajuan, daftar chat, chat, dan rating |
 | `lupa_sandi` / `reset_sandi` | Permintaan tautan reset dan pembuatan kata sandi baru |
-| `admin/` | Pengelolaan basis pengetahuan, log chatbot, dan umpan balik |
+| `admin/` | Pengelolaan basis pengetahuan, log chatbot, umpan balik, dan verifikasi teknisi |
 
 ## Instalasi (XAMPP)
 
 1. Instal [XAMPP](https://www.apachefriends.org/) dan jalankan **Apache** serta **MySQL**.
 2. Salin folder `fixit` ke direktori `htdocs`.
 3. Buka `http://localhost/phpmyadmin`, buat database `fixit`, lalu impor `database/fixit.sql`.
+   Untuk database yang sudah berisi data lama, impor `database/migrasi_teknisi.sql` (aplikasi juga menambahkan tabel/kolom baru secara otomatis saat pertama dijalankan).
 4. Sesuaikan koneksi database di `config/database.php`:
    ```php
    $host = "localhost";
@@ -298,12 +350,19 @@ Restart Apache setelah mengubah konfigurasi. Jangan menulis API key di kode atau
 
 ### Akun contoh
 
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Admin | `admin@fixit.test` | `admin123` |
-| Pengguna | `user@fixit.test` | `user123` |
+| Peran | Email | Kata sandi | Toko |
+|---|---|---|---|
+| Admin | `admin@fixit.test` | `admin123` | - |
+| Pengguna | `user@fixit.test` | `user123` | - |
+| Teknisi | `teknisi@fixit.test` | `teknisi123` | FIXIT Computer Service |
+| Teknisi | `teknisi.bandung@fixit.test` | `teknisi123` | Rizky Computer |
+| Teknisi | `teknisi.surabaya@fixit.test` | `teknisi123` | Siti Laptop Care |
+| Teknisi | `teknisi.yogyakarta@fixit.test` | `teknisi123` | Budi Tech Service |
+| Teknisi | `teknisi.medan@fixit.test` | `teknisi123` | Dewi Gadget Repair |
 
 > Ganti kata sandi akun contoh sebelum memakai aplikasi di luar lingkungan latihan.
+>
+> Profil `teknisi@fixit.test` belum memiliki CV pada data awal. Empat teknisi contoh lainnya sudah memakai CV demo di `storage/cv/contoh-*.pdf`. Jika berkas demo hilang, buat ulang dengan `php tools/buat_cv_contoh.php`.
 
 ### Memperbarui database lama
 
@@ -327,12 +386,31 @@ Jika database dibuat sebelum fitur lupa kata sandi ditambahkan, jalankan:
 mysql -u root fixit < database/migrasi_lupa_sandi.sql
 ```
 
-Tabel `password_resets` juga dibuat otomatis saat aplikasi pertama kali dijalankan, sehingga langkah migrasi manual di atas bersifat opsional.
+Jika database dibuat sebelum fitur teknisi ditambahkan, jalankan:
+
+```bash
+mysql -u root fixit < database/migrasi_teknisi.sql
+```
+
+Jika database sudah memakai fitur teknisi tetapi belum memiliki kolom nama toko, jalankan:
+
+```bash
+mysql -u root fixit < database/migrasi_nama_toko.sql
+```
+
+Untuk menambahkan empat teknisi contoh ke database yang sudah berisi data, jalankan seed idempoten:
+
+```bash
+mysql -u root fixit < database/seed_teknisi_contoh.sql
+php tools/buat_cv_contoh.php
+```
+
+Seed tidak menghapus data pengguna dan aman dijalankan berulang. Tabel `password_resets` dan seluruh tabel fitur teknisi juga dibuat otomatis saat aplikasi pertama kali dijalankan, sehingga langkah migrasi manual di atas bersifat opsional.
 
 ## Dokumentasi
 
 - [Laporan proyek](docs/laporan-proyek.md) — draf laporan akhir; lengkapi identitas dan daftar pustaka.
-- [Pengujian black-box](docs/pengujian-blackbox.md) — 46 skenario pengujian dan hasilnya.
+- [Pengujian black-box](docs/pengujian-blackbox.md) — 79 skenario pengujian dan hasilnya.
 - [Instrumen evaluasi](docs/instrumen-evaluasi.md) — validasi ahli, akurasi diagnosis, dan kuesioner SUS.
 - [Panduan pengguna](docs/panduan-pengguna.md) — cara memakai aplikasi dan panel admin.
 
@@ -352,6 +430,7 @@ Tabel `password_resets` juga dibuat otomatis saat aplikasi pertama kali dijalank
 - [x] Chatbot konsultasi
 - [x] Riwayat diagnosis dan artikel panduan
 - [x] Login, polesan tampilan, dan pengujian
+- [x] Pendaftaran, verifikasi, profil, chat, dan rating teknisi
 - [x] Draf laporan proyek
 - [ ] (Opsional) Dukungan PC desktop — di luar ruang lingkup tahap ini
 - [x] (Opsional) Tombol "diagnosis ini benar/salah" untuk menyempurnakan bobot aturan
