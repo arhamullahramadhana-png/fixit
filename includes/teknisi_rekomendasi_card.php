@@ -5,7 +5,15 @@ declare(strict_types=1);
 /**
  * Kartu teknisi untuk bagian rekomendasi.
  * Variabel yang harus tersedia: $item, $diagnosisId, dan $idPrefix.
+ *
+ * @var array<string, mixed> $item
+ * @var int $diagnosisId
+ * @var string $idPrefix
  */
+if (!isset($item) || !is_array($item) || !isset($diagnosisId)) {
+    return;
+}
+
 $idPrefix = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($idPrefix ?? 'teknisi'));
 $idPesan = 'pesan-' . trim($idPrefix, '-');
 $namaToko = trim((string) ($item['nama_toko'] ?? ''));
