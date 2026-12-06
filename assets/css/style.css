@@ -1361,6 +1361,507 @@ hr {
 
 .solution-warning svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
 
+/* ============================================================
+   Viewer 3D detail komponen (halaman hasil)
+   ============================================================ */
+
+.solusi-3d {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.solusi-3d-stage {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    min-height: 240px;
+    border-radius: 14px;
+    border: 1px solid rgba(14, 116, 144, .18);
+    background:
+        radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #eef6f8 45%, #e2eef2 100%);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.solusi-3d-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(60% 50% at 50% 100%, rgba(14, 116, 144, .1), transparent 70%);
+}
+
+.solusi-3d-canvas {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    opacity: 0;
+    transition: opacity .35s ease;
+}
+
+.solusi-3d-canvas canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.solusi-3d.is-ready .solusi-3d-canvas { opacity: 1; }
+
+.solusi-3d-toolbar {
+    position: absolute;
+    top: .6rem;
+    left: .6rem;
+    right: .6rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+
+.solusi-3d.is-ready .solusi-3d-toolbar { opacity: 1; }
+
+.solusi-3d-chip {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    padding: .28rem .6rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .82);
+    border: 1px solid rgba(14, 116, 144, .22);
+    color: var(--primary-dark);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.solusi-3d-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+    min-width: 0;
+    pointer-events: none;
+}
+
+.solusi-3d-mode {
+    display: inline-flex;
+    align-items: center;
+    padding: .28rem .55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, .2);
+    background: rgba(15, 23, 42, .82);
+    color: #e0f2fe;
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.solusi-3d-mode[data-mode="software"] {
+    border-color: rgba(34, 211, 238, .38);
+    background: rgba(8, 47, 73, .92);
+    color: #67e8f9;
+}
+
+.solusi-3d-mode[data-mode="internal"] {
+    border-color: rgba(245, 158, 11, .42);
+    background: rgba(69, 26, 3, .92);
+    color: #fbbf24;
+}
+
+.solusi-3d-mode[data-mode="device"] {
+    border-color: rgba(14, 116, 144, .22);
+    background: rgba(255, 255, 255, .84);
+    color: var(--primary-ink);
+}
+
+.solusi-3d-tools {
+    display: flex;
+    gap: .35rem;
+    pointer-events: auto;
+}
+
+.solusi-3d-ctl {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9px;
+    border: 1px solid rgba(14, 116, 144, .2);
+    background: rgba(255, 255, 255, .82);
+    color: var(--primary-dark);
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.solusi-3d-ctl:hover {
+    background: #fff;
+    border-color: rgba(14, 116, 144, .4);
+}
+
+.solusi-3d-ctl[aria-pressed="true"] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.solusi-3d-ctl:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.solusi-3d-ctl svg { width: 16px; height: 16px; }
+
+.solusi-3d-ctl[hidden] { display: none; }
+
+.solusi-3d-hint {
+    position: absolute;
+    left: .65rem;
+    bottom: .55rem;
+    margin: 0;
+    padding: .18rem .45rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .7);
+    color: var(--muted);
+    font-size: .68rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+
+.solusi-3d.is-ready .solusi-3d-hint { opacity: 1; }
+
+.solusi-3d-callout {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    max-width: min(230px, 72%);
+    padding: .4rem .62rem;
+    border: 1px solid rgba(14, 116, 144, .22);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 10px 24px rgba(8, 47, 73, .18);
+    color: var(--primary-ink);
+    font-size: .72rem;
+    line-height: 1.25;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 14px));
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: opacity .2s ease;
+}
+
+.solusi-3d-callout::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 1px;
+    height: 14px;
+    background: linear-gradient(rgba(14, 116, 144, .55), transparent);
+    transform: translateX(-.5px);
+}
+
+.solusi-3d-callout.is-below {
+    transform: translate(-50%, 14px);
+}
+
+.solusi-3d-callout.is-below::after {
+    top: auto;
+    bottom: 100%;
+    background: linear-gradient(transparent, rgba(14, 116, 144, .55));
+}
+
+.solusi-3d-callout-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, .18);
+    flex-shrink: 0;
+}
+
+.solusi-3d-callout-text {
+    display: grid;
+    gap: .08rem;
+    min-width: 0;
+}
+
+.solusi-3d-callout-text strong {
+    overflow: hidden;
+    color: var(--primary-ink);
+    font-size: .74rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.solusi-3d-callout-text span {
+    color: var(--muted);
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+
+.solusi-3d-callout.is-teknisi {
+    border-color: #fedf89;
+}
+
+.solusi-3d-callout.is-teknisi .solusi-3d-callout-dot {
+    background: var(--risk-sedang);
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, .18);
+}
+
+.solusi-3d-callout[hidden] { display: none; }
+
+.solusi-3d-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    padding: 1rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: .78rem;
+}
+
+.solusi-3d-fallback svg {
+    width: 64px;
+    height: 48px;
+    opacity: .7;
+}
+
+.solusi-3d.is-ready .solusi-3d-fallback,
+.solusi-3d.is-fallback .solusi-3d-canvas,
+.solusi-3d.is-fallback .solusi-3d-hint,
+.solusi-3d.is-fallback .solusi-3d-toolbar,
+.solusi-3d.is-fallback .solusi-3d-callout {
+    display: none;
+}
+
+.solusi-3d-stage:fullscreen,
+.solusi-3d-stage:-webkit-full-screen {
+    width: 100vw;
+    height: 100vh;
+    min-height: 0;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    background:
+        radial-gradient(120% 92% at 50% 0%, #123746 0%, #0a2430 52%, #061720 100%);
+}
+
+.solusi-3d-stage:fullscreen .solusi-3d-fallback,
+.solusi-3d-stage:-webkit-full-screen .solusi-3d-fallback {
+    color: rgba(224, 242, 246, .72);
+}
+
+.solusi-3d-stage:fullscreen .solusi-3d-chip,
+.solusi-3d-stage:-webkit-full-screen .solusi-3d-chip {
+    border-color: rgba(103, 232, 249, .28);
+    background: rgba(2, 12, 18, .6);
+    color: #e0f2fe;
+}
+
+.solusi-3d-stage:fullscreen .solusi-3d-ctl,
+.solusi-3d-stage:-webkit-full-screen .solusi-3d-ctl {
+    border-color: rgba(103, 232, 249, .28);
+    background: rgba(2, 12, 18, .6);
+    color: #e0f2fe;
+}
+
+.solusi-3d-stage:fullscreen .solusi-3d-ctl:hover,
+.solusi-3d-stage:-webkit-full-screen .solusi-3d-ctl:hover {
+    background: rgba(8, 47, 73, .9);
+    border-color: rgba(103, 232, 249, .55);
+}
+
+.solusi-3d-stage:fullscreen .solusi-3d-ctl[aria-pressed="true"],
+.solusi-3d-stage:-webkit-full-screen .solusi-3d-ctl[aria-pressed="true"] {
+    border-color: var(--primary);
+    background: var(--primary);
+}
+
+.solusi-3d-stage:fullscreen .solusi-3d-hint,
+.solusi-3d-stage:-webkit-full-screen .solusi-3d-hint {
+    background: rgba(2, 12, 18, .58);
+    color: rgba(224, 242, 246, .72);
+}
+
+.solusi-3d-panel {
+    display: grid;
+    gap: .8rem;
+    align-content: start;
+}
+
+.solution-list--interactive { gap: .35rem; }
+.solution-list--interactive li { align-items: flex-start; }
+.solution-list--interactive li::before { margin-top: .42rem; }
+
+.solution-step {
+    flex: 1;
+    min-width: 0;
+    display: block;
+    margin: -.15rem 0;
+    padding: .4rem .55rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: .9rem;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.solution-step:hover { background: var(--surface-2); }
+
+.solution-step:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.solution-step[aria-pressed="true"] {
+    background: var(--primary-soft);
+    border-color: rgba(14, 116, 144, .35);
+    box-shadow: inset 0 0 0 1px rgba(14, 116, 144, .08);
+    color: var(--primary-ink);
+}
+
+.solution-list li.is-teknisi .solution-step[aria-pressed="true"] {
+    background: var(--risk-sedang-bg);
+    border-color: #fedf89;
+    color: #93370d;
+}
+
+.solution-step-text { display: block; }
+
+.solusi-3d-detail {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+    padding: .8rem .9rem;
+}
+
+.solusi-3d-detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .3rem;
+}
+
+.solusi-3d-detail-head strong {
+    font-size: .9rem;
+    color: var(--primary-ink);
+}
+
+.solusi-3d-badge {
+    padding: .14rem .45rem;
+    border: 1px solid #fedf89;
+    border-radius: 999px;
+    background: var(--risk-sedang-bg);
+    color: #93370d;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+
+.solusi-3d-detail-text {
+    margin: 0 0 .35rem;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+.solusi-3d-safety {
+    margin: 0;
+    color: #93370d;
+    font-size: .78rem;
+    line-height: 1.5;
+}
+
+.solusi-3d-safety:empty { display: none; }
+
+@media (max-width: 860px) {
+    .solusi-3d { grid-template-columns: 1fr; }
+    .solusi-3d-stage { aspect-ratio: 16 / 12; min-height: 230px; }
+}
+
+@media (max-width: 520px) {
+    .solusi-3d-toolbar {
+        top: .45rem;
+        left: .45rem;
+        right: .45rem;
+    }
+
+    .solusi-3d-chip {
+        padding: .24rem .5rem;
+        font-size: .66rem;
+    }
+
+    .solusi-3d-mode {
+        padding: .24rem .45rem;
+        font-size: .58rem;
+    }
+
+    .solusi-3d-ctl {
+        width: 30px;
+        height: 30px;
+    }
+
+    .solusi-3d-callout {
+        max-width: 66%;
+        padding: .32rem .5rem;
+    }
+
+    .solusi-3d-callout-text strong { font-size: .68rem; }
+    .solusi-3d-callout-text span { font-size: .56rem; }
+
+    .solusi-3d-hint {
+        max-width: 72%;
+        font-size: .62rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .solusi-3d-canvas,
+    .solusi-3d-toolbar,
+    .solusi-3d-hint,
+    .solusi-3d-callout,
+    .solution-step,
+    .solusi-3d-ctl { transition: none; }
+}
+
+@media print {
+    .solusi-3d { display: block; }
+    .solusi-3d-stage { display: none !important; }
+    .solusi-3d-panel { gap: .5rem; }
+    .solusi-3d-detail { padding: 0; border: 0; }
+}
+
 .result-actions {
     display: flex;
     flex-wrap: wrap;

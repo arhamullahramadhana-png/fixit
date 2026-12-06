@@ -18,6 +18,7 @@ if (isset($_GET['id'])) {
 }
 
 $tombolKembaliInline = true;
+$withSolusi3dScript = $detail !== null;
 $pageTitle = $detail ? 'Detail riwayat' : 'Riwayat diagnosis';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -116,13 +117,10 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                     <div class="solution-block">
                         <h4>Solusi awal</h4>
-                        <ol class="solution-list">
-                            <?php foreach ($solusi as $langkah): ?>
-                                <li class="<?= (int) $langkah['butuh_teknisi'] === 1 ? 'is-teknisi' : '' ?>">
-                                    <?= e($langkah['langkah']) ?>
-                                </li>
-                            <?php endforeach; ?>
-                        </ol>
+                        <?php
+                        $langkahList = $solusi;
+                        require __DIR__ . '/../includes/solusi_3d.php';
+                        ?>
 
                         <?php if ($butuhTeknisi): ?>
                             <div class="solution-warning">

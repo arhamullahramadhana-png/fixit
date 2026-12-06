@@ -42,5 +42,16 @@
 <?php if (!empty($withChatScript)): ?>
     <script src="<?= asset('/assets/js/chat.js') ?>" defer></script>
 <?php endif; ?>
+<?php if (!empty($withSolusi3dScript)): ?>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "<?= url('/assets/vendor/three/three.module.min.js') ?>",
+            "three/addons/": "<?= url('/assets/vendor/three/addons/') ?>"
+        }
+    }
+    </script>
+    <script type="module" src="<?= asset('/assets/js/solusi-3d.js') ?>"></script>
+<?php endif; ?>
 </body>
 </html>

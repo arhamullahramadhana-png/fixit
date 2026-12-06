@@ -103,6 +103,79 @@ try {
         error_log('Database auto-init password_resets error: ' . $resetMigrationError->getMessage());
     }
 
+    // Pastikan kolom komponen untuk viewer 3D solusi tersedia pada database lama.
+    try {
+        $solutionsTableCheck = $pdo->query("SHOW TABLES LIKE 'solutions'")->fetch();
+        if ($solutionsTableCheck) {
+            $solutionColumns = [];
+            foreach ($pdo->query('SHOW COLUMNS FROM solutions')->fetchAll() as $column) {
+                $solutionColumns[$column['Field']] = $column;
+            }
+
+            if (!isset($solutionColumns['komponen'])) {
+                $pdo->exec("ALTER TABLE solutions ADD COLUMN komponen VARCHAR(32) NOT NULL DEFAULT 'umum' AFTER butuh_teknisi");
+
+                $backfillKomponen = [
+                    "UPDATE solutions SET komponen = 'layar' WHERE cause_id = 1",
+                    "UPDATE solutions SET komponen = CASE urutan WHEN 1 THEN 'daya' WHEN 2 THEN 'ram' WHEN 3 THEN 'ram' ELSE 'motherboard' END WHERE cause_id = 2",
+                    "UPDATE solutions SET komponen = CASE urutan WHEN 1 THEN 'daya' WHEN 2 THEN 'ram' ELSE 'motherboard' END WHERE cause_id = 3",
+                    "UPDATE solutions SET komponen = CASE urutan WHEN 1 THEN 'daya' WHEN 2 THEN 'daya' ELSE 'motherboard' END WHERE cause_id = 4",
+                    "UPDATE solutions SET komponen = 'baterai' WHERE cause_id = 5",
+                    "UPDATE solutions SET komponen = 'daya' WHERE cause_id = 6",
+                    "UPDATE solutions SET komponen = 'kipas' WHERE cause_id = 7",
+                    "UPDATE solutions SET komponen = 'penyimpanan' WHERE cause_id = 8",
+                    "UPDATE solutions SET komponen = 'sistem' WHERE cause_id = 9",
+                    "UPDATE solutions SET komponen = CASE urutan WHEN 1 THEN 'aplikasi' WHEN 2 THEN 'aplikasi' ELSE 'ram' END WHERE cause_id = 10",
+                    "UPDATE solutions SET komponen = CASE urutan WHEN 1 THEN 'jaringan' WHEN 2 THEN 'jaringan' WHEN 3 THEN 'driver' ELSE 'motherboard' END WHERE cause_id = 11",
+                    "UPDATE solutions SET komponen = 'keyboard' WHERE cause_id = 12",
+                    "UPDATE solutions SET komponen = CASE urutan WHEN 3 THEN 'driver' ELSE 'port' END WHERE cause_id = 13",
+                    "UPDATE solutions SET komponen = CASE urutan WHEN 4 THEN 'sistem' ELSE 'keamanan' END WHERE cause_id = 14",
+                    "UPDATE solutions SET komponen = 'berkas' WHERE cause_id = 15",
+                ];
+                foreach ($backfillKomponen as $queryKomponen) {
+                    $pdo->exec($queryKomponen);
+                }
+            }
+        }
+    } catch (Throwable $solusi3dMigrationError) {
+        error_log('Database auto-init solusi 3d error: ' . $solusi3dMigrationError->getMessage());
+    }
+
+    // Migrasi tag komponen software (v2) untuk database yang sudah punya kolom komponen.
+    try {
+        $solutionsTableCheckV2 = $pdo->query("SHOW TABLES LIKE 'solutions'")->fetch();
+        if ($solutionsTableCheckV2) {
+            $perluMigrasiKomponenV2 = (int) $pdo->query(
+                "SELECT COUNT(*) FROM solutions WHERE
+                    (cause_id = 9 AND komponen = 'penyimpanan')
+                    OR (cause_id = 10 AND urutan IN (1, 2) AND komponen = 'umum')
+                    OR (cause_id = 11 AND urutan IN (1, 2) AND komponen = 'umum')
+                    OR (cause_id = 11 AND urutan = 3 AND komponen = 'motherboard')
+                    OR (cause_id = 13 AND urutan = 3 AND komponen = 'port')
+                    OR (cause_id = 14 AND komponen = 'penyimpanan')
+                    OR (cause_id = 15 AND komponen = 'penyimpanan')"
+            )->fetchColumn();
+
+            if ($perluMigrasiKomponenV2 > 0) {
+                $migrasiKomponenV2 = [
+                    "UPDATE solutions SET komponen = 'sistem' WHERE cause_id = 9 AND komponen = 'penyimpanan'",
+                    "UPDATE solutions SET komponen = 'aplikasi' WHERE cause_id = 10 AND urutan IN (1, 2) AND komponen = 'umum'",
+                    "UPDATE solutions SET komponen = 'jaringan' WHERE cause_id = 11 AND urutan IN (1, 2) AND komponen = 'umum'",
+                    "UPDATE solutions SET komponen = 'driver' WHERE cause_id = 11 AND urutan = 3 AND komponen = 'motherboard'",
+                    "UPDATE solutions SET komponen = 'driver' WHERE cause_id = 13 AND urutan = 3 AND komponen = 'port'",
+                    "UPDATE solutions SET komponen = 'keamanan' WHERE cause_id = 14 AND urutan IN (1, 2, 3) AND komponen = 'penyimpanan'",
+                    "UPDATE solutions SET komponen = 'sistem' WHERE cause_id = 14 AND urutan = 4 AND komponen = 'penyimpanan'",
+                    "UPDATE solutions SET komponen = 'berkas' WHERE cause_id = 15 AND komponen = 'penyimpanan'",
+                ];
+                foreach ($migrasiKomponenV2 as $queryKomponenV2) {
+                    $pdo->exec($queryKomponenV2);
+                }
+            }
+        }
+    } catch (Throwable $solusi3dV2MigrationError) {
+        error_log('Database auto-init solusi 3d v2 error: ' . $solusi3dV2MigrationError->getMessage());
+    }
+
     // Pastikan kolom dan tabel fitur teknisi tersedia pada database lama.
     try {
         $userColumns = [];

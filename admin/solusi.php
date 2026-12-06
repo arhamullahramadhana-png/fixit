@@ -38,6 +38,14 @@ $crud = [
             'min' => 1,
         ],
         [
+            'name' => 'komponen',
+            'label' => 'Komponen 3D',
+            'type' => 'select',
+            'options' => solusi_komponen_admin_options(),
+            'default' => 'umum',
+            'hint' => 'Pilih komponen hardware atau lapisan software yang disorot pada viewer 3D.',
+        ],
+        [
             'name' => 'butuh_teknisi',
             'label' => 'Langkah ini sebaiknya dilakukan teknisi',
             'type' => 'checkbox',
@@ -50,6 +58,7 @@ $crud = [
     'list_columns' => [
         ['label' => 'Penyebab', 'value' => fn (array $r): string => ($r['kode_penyebab'] ?? '-') . ' - ' . ($r['nama_penyebab'] ?? '-')],
         ['label' => 'Langkah', 'value' => fn (array $r): string => excerpt($r['langkah'], 80)],
+        ['label' => 'Komponen', 'value' => fn (array $r): string => solusi_komponen_label((string) ($r['komponen'] ?? 'umum'))],
         ['label' => 'Urutan', 'value' => fn (array $r): string => (string) $r['urutan']],
         ['label' => 'Teknisi', 'value' => fn (array $r): string => (int) $r['butuh_teknisi'] === 1 ? 'Ya' : 'Tidak'],
     ],

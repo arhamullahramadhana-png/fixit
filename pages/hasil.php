@@ -62,6 +62,7 @@ $feedback = $diagnosisId > 0 ? $repo->feedbackForDiagnosis($diagnosisId) : null;
 $ringkasanTeks = $data ? diagnosis_summary_text($data['items'], $gejala, $data['waktu'] ?? null) : '';
 
 $tombolKembaliInline = true;
+$withSolusi3dScript = $data !== null;
 $pageTitle = 'Hasil diagnosis';
 require __DIR__ . '/../includes/header.php';
 ?>
@@ -162,13 +163,10 @@ require __DIR__ . '/../includes/header.php';
 
                     <div class="solution-block">
                         <h4>Solusi awal</h4>
-                        <ol class="solution-list">
-                            <?php foreach ($item['solusi'] as $langkah): ?>
-                                <li class="<?= (int) $langkah['butuh_teknisi'] === 1 ? 'is-teknisi' : '' ?>">
-                                    <?= e($langkah['langkah']) ?>
-                                </li>
-                            <?php endforeach; ?>
-                        </ol>
+                        <?php
+                        $langkahList = $item['solusi'];
+                        require __DIR__ . '/../includes/solusi_3d.php';
+                        ?>
 
                         <?php if ($butuhTeknisi): ?>
                             <div class="solution-warning">

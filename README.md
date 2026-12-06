@@ -47,6 +47,7 @@ Pengguna sering tidak mengetahui penyebab kerusakan pada laptop atau komputernya
 - **Input gejala**: pilih gejala dari daftar atau tulis lewat chatbot.
 - **Diagnosis rule-based**: peringkat kemungkinan penyebab dengan skor kepastian.
 - **Rekomendasi solusi**: langkah bertahap, dengan penanda jika perlu teknisi.
+- **Detail 3D langkah solusi**: viewer laptop interaktif yang menyorot komponen hardware maupun software terkait setiap langkah (baterai, RAM, kipas, layar, sistem operasi, jaringan, dan lainnya), lengkap dengan keterangan dan catatan keselamatan. Tersedia di halaman hasil diagnosis dan detail riwayat.
 - **Riwayat diagnosis**: simpan dan lihat kembali hasil sebelumnya.
 - **Lupa kata sandi**: minta tautan pengaturan ulang kata sandi lewat email, dengan token sekali pakai yang berlaku 60 menit.
 - **Umpan balik diagnosis**: tandai hasil sebagai *tepat* atau *kurang tepat* beserta catatan, bahkan tanpa login.
@@ -94,6 +95,7 @@ Agar proyek terkendali, tahap awal dibatasi pada:
 | Frontend | HTML, CSS, JavaScript |
 | Server lokal | XAMPP (Apache + MySQL) |
 | Metode diagnosis | Rule-based dengan *certainty factor* |
+| Detail 3D | Three.js r187 (di-vendor lokal, tanpa CDN) |
 | Chatbot | Pencocokan kata kunci dan sinonim terhadap tabel gejala |
 | Fallback AI (opsional) | Google Gemini REST API (`generateContent`) via cURL |
 
@@ -111,6 +113,7 @@ fixit/
 │   ├── auth.php
 │   ├── bootstrap.php
 │   ├── feedback_form.php   # formulir umpan balik diagnosis
+│   ├── solusi_3d.php       # partial viewer 3D langkah solusi
 │   ├── wilayah.php         # helper pencarian kabupaten/kota
 │   ├── data/
 │   │   └── kota_indonesia.php
@@ -158,6 +161,8 @@ fixit/
 │   ├── migrasi_ai_fallback.sql
 │   ├── migrasi_teknisi.sql
 │   ├── migrasi_nama_toko.sql
+│   ├── migrasi_solusi_3d.sql
+│   ├── migrasi_solusi_3d_v2.sql
 │   └── seed_teknisi_contoh.sql
 ├── storage/
 │   └── cv/                # CV teknisi (privat, tidak diakses langsung)
@@ -198,6 +203,17 @@ Setiap penyebab memiliki solusi bertahap. Contoh untuk **RAM longgar atau bermas
 2. Cabut dan pasang ulang modul RAM, bersihkan kontak.
 3. Coba satu modul secara bergantian.
 4. Jika tetap gagal, bawa ke teknisi.
+
+## Viewer 3D Solusi
+
+Halaman hasil diagnosis dan detail riwayat menampilkan langkah solusi dalam viewer 3D interaktif. Setiap langkah terhubung ke satu komponen:
+
+- **Hardware luar** (`layar`, `keyboard`, `port`, `daya`): tutup tetap terbuka dan kamera menyorot bagian luar perangkat.
+- **Hardware dalam** (`baterai`, `ram`, `penyimpanan`, `kipas`, `motherboard`): tutup ditutup, penutup bawah dilepas, dan kamera melihat bagian dalam dari bawah. Komponen terpilih terangkat dengan label.
+- **Software** (`sistem`, `driver`, `aplikasi`, `keamanan`, `jaringan`, `berkas`): kartu hologram melayang di sekitar laptop dan layar menampilkan ilustrasi kategori terkait.
+- **Perangkat utuh** (`umum`): laptop utuh tanpa pembongkaran.
+
+Langkah yang perlu teknisi diberi sorotan amber. Viewer memakai Three.js yang di-vendor lokal (tanpa CDN), membatasi maksimal tiga instance per halaman, menginisialisasi saat terlihat, menjeda render di luar layar, dan menyediakan fallback teks bila WebGL tidak tersedia. Detail riwayat memakai viewer yang sama; daftar riwayat tetap ringan tanpa memuat Three.js.
 
 ## Mesin Diagnosis
 
@@ -398,6 +414,15 @@ Jika database sudah memakai fitur teknisi tetapi belum memiliki kolom nama toko,
 mysql -u root fixit < database/migrasi_nama_toko.sql
 ```
 
+Jika database dibuat sebelum fitur detail 3D ditambahkan, jalankan migrasi kolom komponen lalu migrasi tag software:
+
+```bash
+mysql -u root fixit < database/migrasi_solusi_3d.sql
+mysql -u root fixit < database/migrasi_solusi_3d_v2.sql
+```
+
+Migrasi pertama menambahkan kolom `komponen`; migrasi kedua hanya mengubah baris yang masih memakai tag default lama, sehingga perubahan manual admin tetap dipertahankan. Aplikasi juga menjalankan penyesuaian ini secara otomatis saat pertama kali dijalankan.
+
 Untuk menambahkan empat teknisi contoh ke database yang sudah berisi data, jalankan seed idempoten:
 
 ```bash
@@ -435,6 +460,7 @@ Seed tidak menghapus data pengguna dan aman dijalankan berulang. Tabel `password
 - [ ] (Opsional) Dukungan PC desktop — di luar ruang lingkup tahap ini
 - [x] (Opsional) Tombol "diagnosis ini benar/salah" untuk menyempurnakan bobot aturan
 - [x] (Opsional) Ringkasan diagnosis yang bisa dicetak atau disalin untuk teknisi
+- [x] (Opsional) Detail 3D interaktif pada setiap langkah solusi
 
 ## Catatan Keselamatan
 

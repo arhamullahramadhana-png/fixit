@@ -174,6 +174,7 @@ CREATE TABLE solutions (
   langkah TEXT NOT NULL,
   urutan INT NOT NULL DEFAULT 1,
   butuh_teknisi TINYINT(1) NOT NULL DEFAULT 0,
+  komponen VARCHAR(32) NOT NULL DEFAULT 'umum',
   CONSTRAINT fk_solutions_cause FOREIGN KEY (cause_id)
     REFERENCES causes (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -531,6 +532,37 @@ INSERT INTO solutions (cause_id, langkah, urutan, butuh_teknisi) VALUES
 (15, 'Hapus aplikasi serta file besar yang tidak dipakai.', 2, 0),
 (15, 'Pindahkan data ke penyimpanan eksternal atau cloud.', 3, 0),
 (15, 'Sisakan minimal 15 persen ruang kosong agar sistem tetap stabil.', 4, 0);
+
+-- Tag komponen untuk viewer 3D pada halaman hasil.
+UPDATE solutions SET komponen = 'layar' WHERE cause_id = 1;
+UPDATE solutions SET komponen = CASE urutan
+    WHEN 1 THEN 'daya' WHEN 2 THEN 'ram' WHEN 3 THEN 'ram' ELSE 'motherboard' END
+    WHERE cause_id = 2;
+UPDATE solutions SET komponen = CASE urutan
+    WHEN 1 THEN 'daya' WHEN 2 THEN 'ram' ELSE 'motherboard' END
+    WHERE cause_id = 3;
+UPDATE solutions SET komponen = CASE urutan
+    WHEN 1 THEN 'daya' WHEN 2 THEN 'daya' ELSE 'motherboard' END
+    WHERE cause_id = 4;
+UPDATE solutions SET komponen = 'baterai' WHERE cause_id = 5;
+UPDATE solutions SET komponen = 'daya' WHERE cause_id = 6;
+UPDATE solutions SET komponen = 'kipas' WHERE cause_id = 7;
+UPDATE solutions SET komponen = 'penyimpanan' WHERE cause_id = 8;
+UPDATE solutions SET komponen = 'sistem' WHERE cause_id = 9;
+UPDATE solutions SET komponen = CASE urutan
+    WHEN 1 THEN 'aplikasi' WHEN 2 THEN 'aplikasi' ELSE 'ram' END
+    WHERE cause_id = 10;
+UPDATE solutions SET komponen = CASE urutan
+    WHEN 1 THEN 'jaringan' WHEN 2 THEN 'jaringan' WHEN 3 THEN 'driver' ELSE 'motherboard' END
+    WHERE cause_id = 11;
+UPDATE solutions SET komponen = 'keyboard' WHERE cause_id = 12;
+UPDATE solutions SET komponen = CASE urutan
+    WHEN 3 THEN 'driver' ELSE 'port' END
+    WHERE cause_id = 13;
+UPDATE solutions SET komponen = CASE urutan
+    WHEN 4 THEN 'sistem' ELSE 'keamanan' END
+    WHERE cause_id = 14;
+UPDATE solutions SET komponen = 'berkas' WHERE cause_id = 15;
 
 INSERT INTO articles (category_id, judul, slug, isi, gambar) VALUES
 (1, 'Panduan Aman Menangani Layar Hitam', 'panduan-aman-menangani-layar-hitam',

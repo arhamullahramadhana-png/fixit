@@ -203,6 +203,149 @@ function risk_meta(string $level): array
     };
 }
 
+/**
+ * Label pilihan komponen 3D untuk langkah solusi.
+ *
+ * @return array<string, string>
+ */
+function solusi_komponen_options(): array
+{
+    $opsi = [];
+    foreach (solusi_komponen_meta() as $kunci => $meta) {
+        $opsi[$kunci] = $meta['label'];
+    }
+    return $opsi;
+}
+
+/**
+ * Pilihan komponen untuk form admin, dengan penanda hardware/software.
+ *
+ * @return array<string, string>
+ */
+function solusi_komponen_admin_options(): array
+{
+    $opsi = [];
+    foreach (solusi_komponen_meta() as $kunci => $meta) {
+        $grup = ($meta['mode'] ?? 'hardware') === 'software' ? 'Software' : 'Hardware';
+        $opsi[$kunci] = $grup . ' — ' . $meta['label'];
+    }
+    return $opsi;
+}
+
+/**
+ * Metadata komponen 3D: label, keterangan, catatan keselamatan, dan mode.
+ *
+ * @return array<string, array{label: string, detail: string, safety: string, mode: string}>
+ */
+function solusi_komponen_meta(): array
+{
+    return [
+        'umum' => [
+            'label'  => 'Perangkat utuh',
+            'detail' => 'Kenali bagian luar laptop sebelum membuka bagian apa pun.',
+            'safety' => 'Matikan perangkat dan lepaskan charger sebelum membuka casing.',
+            'mode'   => 'hardware',
+        ],
+        'layar' => [
+            'label'  => 'Layar & engsel',
+            'detail' => 'Panel layar dan kabel fleksibel yang menghubungkannya ke mainboard.',
+            'safety' => 'Kabel fleksibel layar sangat tipis dan mudah putus. Jangan membongkar panel sendiri.',
+            'mode'   => 'hardware',
+        ],
+        'keyboard' => [
+            'label'  => 'Keyboard & touchpad',
+            'detail' => 'Tombol, touchpad, dan konektor pita di bawah dek keyboard.',
+            'safety' => 'Lepaskan baterai sebelum melepas konektor pita agar tidak terjadi korsleting.',
+            'mode'   => 'hardware',
+        ],
+        'baterai' => [
+            'label'  => 'Baterai',
+            'detail' => 'Sel baterai di bagian bawah laptop, biasanya di bawah keyboard.',
+            'safety' => 'Hentikan pemakaian bila baterai menggembung. Jangan menekan atau menusuk sel baterai.',
+            'mode'   => 'hardware',
+        ],
+        'daya' => [
+            'label'  => 'Adaptor & port daya',
+            'detail' => 'Port charger, adaptor, dan jalur daya menuju mainboard.',
+            'safety' => 'Gunakan charger dengan tegangan dan arus yang sesuai spesifikasi perangkat.',
+            'mode'   => 'hardware',
+        ],
+        'ram' => [
+            'label'  => 'RAM',
+            'detail' => 'Modul memori pada slot SO-DIMM di dekat prosesor.',
+            'safety' => 'Pegang modul pada tepinya dan lepaskan baterai sebelum mengganti RAM.',
+            'mode'   => 'hardware',
+        ],
+        'penyimpanan' => [
+            'label'  => 'Penyimpanan',
+            'detail' => 'SSD/HDD pada slot M.2 atau SATA beserta konektornya.',
+            'safety' => 'Cadangkan data penting sebelum melepas atau mengganti media penyimpanan.',
+            'mode'   => 'hardware',
+        ],
+        'kipas' => [
+            'label'  => 'Kipas & pendingin',
+            'detail' => 'Kipas, heatsink, dan jalur ventilasi pembuang panas.',
+            'safety' => 'Jangan menyemprotkan cairan pembersih ke dalam kipas atau heatsink.',
+            'mode'   => 'hardware',
+        ],
+        'port' => [
+            'label'  => 'Port & konektor',
+            'detail' => 'USB, HDMI, audio, dan slot kartu di sisi perangkat.',
+            'safety' => 'Periksa benda asing pada port dengan perangkat dalam keadaan mati.',
+            'mode'   => 'hardware',
+        ],
+        'motherboard' => [
+            'label'  => 'Motherboard',
+            'detail' => 'Papan utama yang menghubungkan seluruh komponen.',
+            'safety' => 'Pemeriksaan motherboard sebaiknya dilakukan teknisi karena berisiko tinggi.',
+            'mode'   => 'hardware',
+        ],
+        'sistem' => [
+            'label'  => 'Sistem operasi',
+            'detail' => 'Berkas sistem operasi, proses boot, dan mode pemulihan.',
+            'safety' => 'Cadangkan data penting sebelum memperbaiki atau memasang ulang sistem operasi.',
+            'mode'   => 'software',
+        ],
+        'driver' => [
+            'label'  => 'Driver perangkat',
+            'detail' => 'Driver yang menghubungkan sistem operasi dengan perangkat keras.',
+            'safety' => 'Unduh driver hanya dari situs resmi produsen perangkat.',
+            'mode'   => 'software',
+        ],
+        'aplikasi' => [
+            'label'  => 'Aplikasi & startup',
+            'detail' => 'Aplikasi, tab peramban, dan program yang berjalan saat startup.',
+            'safety' => 'Tutup aplikasi dari sumber tepercaya dan hindari mematikan proses sistem sembarangan.',
+            'mode'   => 'software',
+        ],
+        'keamanan' => [
+            'label'  => 'Keamanan & malware',
+            'detail' => 'Antivirus, malware, dan ekstensi peramban yang mencurigakan.',
+            'safety' => 'Jangan mematikan antivirus saat pemindaian sedang berlangsung.',
+            'mode'   => 'software',
+        ],
+        'jaringan' => [
+            'label'  => 'Jaringan & internet',
+            'detail' => 'Pengaturan Wi-Fi, adaptor jaringan, dan koneksi internet.',
+            'safety' => 'Catat pengaturan jaringan sebelum mengubah konfigurasi.',
+            'mode'   => 'software',
+        ],
+        'berkas' => [
+            'label'  => 'Penyimpanan & berkas',
+            'detail' => 'Kapasitas disk, berkas besar, dan pembersihan ruang penyimpanan.',
+            'safety' => 'Cadangkan berkas penting sebelum menghapus data.',
+            'mode'   => 'software',
+        ],
+    ];
+}
+
+/** Label komponen 3D, dengan cadangan "Perangkat utuh". */
+function solusi_komponen_label(string $kunci): string
+{
+    $meta = solusi_komponen_meta();
+    return $meta[$kunci]['label'] ?? $meta['umum']['label'];
+}
+
 /** Ikon SVG kategori berdasarkan slug. */
 function category_icon(string $slug): string
 {
