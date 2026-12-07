@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createAction, actionScreenTextureFor } from './solusi-3d-aksi.js';
 
 const ACCENT = 0x22d3ee;
 const WARN = 0xf59e0b;
@@ -60,6 +61,23 @@ function metaFor(key) {
         detail: '',
         safety: '',
         mode: 'hardware',
+    };
+}
+
+let AKSI_META = {};
+const aksiMetaEl = document.getElementById('solusi3d-aksi-meta');
+if (aksiMetaEl) {
+    try {
+        AKSI_META = JSON.parse(aksiMetaEl.textContent || '{}');
+    } catch (error) {
+        AKSI_META = {};
+    }
+}
+
+function aksiMetaFor(key) {
+    return AKSI_META[key] || AKSI_META.auto || {
+        label: 'Otomatis',
+        detail: '',
     };
 }
 
@@ -1235,6 +1253,9 @@ function pcbTexture() {
 class LaptopViewer {
     constructor(root) {
         this.root = root;
+        if (window.__FIXIT_DEBUG) {
+            window.__fixitViewers = (window.__fixitViewers || []).concat(this);
+        }
         this.stage = root.querySelector('[data-solusi3d-stage]');
         this.mount = root.querySelector('[data-solusi3d-canvas]');
         this.chip = root.querySelector('[data-solusi3d-chip]');
@@ -1247,6 +1268,11 @@ class LaptopViewer {
         this.calloutLabelEl = root.querySelector('[data-solusi3d-callout-label]');
         this.calloutModeEl = root.querySelector('[data-solusi3d-callout-mode]');
         this.fullscreenButton = root.querySelector('[data-solusi3d-fullscreen]');
+        this.replayButton = root.querySelector('[data-solusi3d-replay]');
+        this.calloutActionEl = root.querySelector('[data-solusi3d-callout-aksi]');
+        this.actionWrapEl = root.querySelector('[data-solusi3d-action]');
+        this.actionLabelEl = root.querySelector('[data-solusi3d-action-label]');
+        this.actionDetailEl = root.querySelector('[data-solusi3d-action-detail]');
         this.steps = Array.from(root.querySelectorAll('[data-solusi3d-step]'));
         this.softwareKeys = String(root.dataset.kategoriSoftware || '')
             .split(',')
@@ -1300,6 +1326,17 @@ class LaptopViewer {
             laptopRotY: BASE_ROT_Y,
         };
 
+        this.actionCache = new Map();
+        this.activeAction = null;
+        this.actionPartKey = null;
+        this.activeAksi = root.dataset.aksiAwal || 'auto';
+        this.actionState = 'idle';
+        this.actionTime = 0;
+        this.actionDuration = 0;
+        this.actionStartedAt = 0;
+        this.actionAppear = 1;
+        this.actionPreset = null;
+
         this.bindSteps();
         this.bindFullscreen();
         this.selectStep(this.defaultStep(), { immediate: true });
@@ -1334,6 +1371,10 @@ class LaptopViewer {
         if (rotateButton) {
             this.rotateButton = rotateButton;
             rotateButton.addEventListener('click', () => this.toggleAutoRotate());
+        }
+
+        if (this.replayButton) {
+            this.replayButton.addEventListener('click', () => this.replayAction());
         }
     }
 
@@ -1412,13 +1453,19 @@ class LaptopViewer {
             item.setAttribute('aria-pressed', item === step ? 'true' : 'false');
         });
 
+        this.clearAction();
+
         const key = step.dataset.komponen || 'umum';
         const warn = step.dataset.butuhTeknisi === '1';
+        const aksiKey = step.dataset.aksi || 'auto';
+        const aksi = aksiMetaFor(aksiKey);
         const meta = metaFor(key);
         const mode = this.modeForKey(key);
 
         this.activeKey = key;
         this.warn = warn;
+        this.activeAksi = aksiKey;
+        this.root.dataset.aksiAktif = aksiKey;
         this.setModeLabel(mode);
 
         if (this.chip) {
@@ -1437,12 +1484,32 @@ class LaptopViewer {
         if (this.badgeEl) {
             this.badgeEl.hidden = !warn;
         }
+        if (this.calloutActionEl) {
+            this.calloutActionEl.textContent = aksiKey === 'auto' ? '' : aksi.label;
+            this.calloutActionEl.hidden = aksiKey === 'auto';
+        }
+        if (this.actionWrapEl) {
+            this.actionWrapEl.hidden = aksiKey === 'auto';
+            if (aksiKey !== 'auto') {
+                if (this.actionLabelEl) {
+                    this.actionLabelEl.textContent = aksi.label;
+                }
+                if (this.actionDetailEl) {
+                    this.actionDetailEl.textContent = aksi.detail || '';
+                }
+            }
+        }
+        if (this.replayButton) {
+            this.replayButton.hidden = aksiKey === 'auto';
+            this.replayButton.disabled = aksiKey === 'auto';
+        }
         this.root.classList.toggle('is-teknisi', warn);
 
         if (this.scene) {
             this.applyComponent(key, warn, options.immediate === true);
+            this.playAction(aksiKey, { warn, immediate: options.immediate === true });
         } else {
-            this.pendingComponent = { key, warn, immediate: options.immediate === true };
+            this.pendingComponent = { key, warn, aksi: aksiKey, immediate: options.immediate === true };
             if (!options.immediate) {
                 this.ensureScene();
             }
@@ -1469,8 +1536,10 @@ class LaptopViewer {
             sceneCount += 1;
             this.root.classList.add('is-ready');
             if (this.pendingComponent) {
-                this.applyComponent(this.pendingComponent.key, this.pendingComponent.warn, true);
+                const pending = this.pendingComponent;
                 this.pendingComponent = null;
+                this.applyComponent(pending.key, pending.warn, true);
+                this.playAction(pending.aksi || 'auto', { warn: pending.warn, immediate: true });
             }
         } catch (error) {
             this.sceneFailed = true;
@@ -2727,6 +2796,221 @@ class LaptopViewer {
         this.screenMaterial.emissiveIntensity = mode === 'software' ? 0.52 : 0.42;
     }
 
+    getAction(key) {
+        if (!this.scene || key === 'auto') {
+            return null;
+        }
+        if (this.actionCache.has(key)) {
+            return this.actionCache.get(key);
+        }
+        let action = null;
+        try {
+            action = createAction(key, this);
+        } catch (error) {
+            if (window.console && console.warn) {
+                console.warn('Aksi 3D tidak dapat dibuat:', key, error);
+            }
+            return null;
+        }
+        if (!action || !action.group) {
+            return null;
+        }
+        const parent = action.parent === 'scene'
+            ? this.scene
+            : action.parent === 'hologram'
+                ? (this.hologramGroup || this.laptop)
+                : this.laptop;
+        if (parent && action.group.parent !== parent) {
+            parent.add(action.group);
+        }
+        action.group.visible = false;
+        action.group.scale.setScalar(1);
+        this.actionCache.set(key, action);
+
+        if (this.actionCache.size > 8) {
+            for (const [oldKey, oldAction] of this.actionCache) {
+                if (oldKey === key || oldAction === this.activeAction) {
+                    continue;
+                }
+                if (oldAction.group && oldAction.group.parent) {
+                    oldAction.group.parent.remove(oldAction.group);
+                }
+                this.actionCache.delete(oldKey);
+                break;
+            }
+        }
+        return action;
+    }
+
+    clearAction() {
+        if (this.activeAction) {
+            try {
+                this.activeAction.exit();
+            } catch (error) {
+                if (window.console && console.warn) {
+                    console.warn('Aksi 3D gagal dihentikan:', error);
+                }
+            }
+            if (this.activeAction.group) {
+                this.activeAction.group.visible = false;
+            }
+        }
+        this.activeAction = null;
+        this.actionPartKey = null;
+        this.actionState = 'idle';
+        this.actionTime = 0;
+        this.actionDuration = 0;
+        this.actionStartedAt = 0;
+        this.actionAppear = 1;
+        this.actionPreset = null;
+        this.root.dataset.aksiState = 'idle';
+    }
+
+    applyViewOverride(mode) {
+        const previous = this.mode;
+        this.setModeLabel(mode);
+        const isInternal = mode === 'internal';
+        this.targets.lid = isInternal ? LID_CLOSED : LID_OPEN;
+        this.targets.coverOpacity = isInternal ? 0.38 : 1;
+        this.targets.hologram = mode === 'software' ? 1 : 0;
+        this.targets.floor = isInternal ? 0 : 1;
+        this.targets.bottomLight = isInternal ? 1.65 : 0;
+        this.targets.laptopRotY = BASE_ROT_Y;
+        this.coverRemovedMode = isInternal;
+        if (this.adapterGroup) {
+            this.adapterGroup.visible = !isInternal;
+        }
+        if (mode === 'software') {
+            this.activeCardKey = SOFTWARE.has(this.activeKey) ? this.activeKey : null;
+        } else if (previous === 'software') {
+            this.activeCardKey = null;
+        }
+    }
+
+    applyActionCamera(preset, immediate) {
+        if (!preset) {
+            return;
+        }
+        if (immediate || this.reducedMotion) {
+            this.snapCamera(preset);
+            return;
+        }
+        this.goal = {
+            pos: new THREE.Vector3(...preset.pos),
+            target: new THREE.Vector3(...preset.target),
+        };
+        this.goalDeadline = performance.now() + 1200;
+    }
+
+    setActionScreenTexture(key, phaseName) {
+        if (!this.screenMaterial) {
+            return;
+        }
+        const texture = actionScreenTextureFor(key, phaseName);
+        if (this.screenMaterial.map !== texture) {
+            this.screenMaterial.map = texture;
+            this.screenMaterial.emissiveMap = texture;
+            this.screenMaterial.needsUpdate = true;
+        }
+        this.screenMaterial.emissiveIntensity = 0.5;
+    }
+
+    playAction(key, options = {}) {
+        if (!this.scene || this.sceneFailed) {
+            return;
+        }
+        if (!key || key === 'auto') {
+            this.clearAction();
+            return;
+        }
+        const replay = options.replay === true;
+        const immediate = options.immediate === true;
+        const keepCamera = options.keepCamera === true;
+        if (!replay) {
+            this.clearAction();
+        }
+        const action = this.getAction(key);
+        if (!action) {
+            this.clearAction();
+            return;
+        }
+
+        this.activeAction = action;
+        this.activeAksi = key;
+        this.actionPartKey = action.partKey || null;
+        this.root.dataset.aksiAktif = key;
+
+        if (action.view) {
+            this.applyViewOverride(action.view);
+        }
+
+        const preset = action.camera || (action.view ? this.cameraPreset(this.activeKey, action.view) : null);
+        this.actionPreset = preset;
+        if (!keepCamera && preset) {
+            this.applyActionCamera(preset, immediate);
+        }
+
+        this.setActionScreenTexture(key, 'before');
+
+        action.group.visible = true;
+        action.group.scale.setScalar(replay || immediate ? 1 : 0.9);
+        this.actionAppear = replay || immediate ? 1 : 0;
+        this.actionTime = 0;
+        this.actionDuration = action.duration || 2.0;
+        this.actionStartedAt = performance.now();
+        this.actionState = 'playing';
+        this.root.dataset.aksiState = 'playing';
+
+        if (replay) {
+            action.reset();
+        } else {
+            action.enter();
+        }
+
+        if (immediate || this.reducedMotion) {
+            this.finishAction();
+        }
+        if (this.replayButton) {
+            this.replayButton.hidden = false;
+            this.replayButton.disabled = false;
+        }
+    }
+
+    finishAction() {
+        if (!this.activeAction) {
+            return;
+        }
+        try {
+            this.activeAction.finish();
+        } catch (error) {
+            if (window.console && console.warn) {
+                console.warn('Aksi 3D gagal diselesaikan:', error);
+            }
+        }
+        this.actionState = 'selesai';
+        this.root.dataset.aksiState = 'selesai';
+        this.actionTime = this.actionDuration;
+        this.actionAppear = 1;
+        if (this.activeAction.group) {
+            this.activeAction.group.scale.setScalar(1);
+        }
+        this.setActionScreenTexture(this.activeAction.key, 'after');
+        if (this.replayButton) {
+            this.replayButton.disabled = false;
+        }
+    }
+
+    replayAction() {
+        if (!this.activeAction || this.activeAksi === 'auto') {
+            return;
+        }
+        this.playAction(this.activeAksi, {
+            warn: this.warn,
+            keepCamera: true,
+            replay: true,
+        });
+    }
+
     snapModeState() {
         if (this.lid) {
             this.lid.rotation.x = this.targets.lid;
@@ -2885,7 +3169,8 @@ class LaptopViewer {
         this.calloutEl.style.left = x + 'px';
         this.calloutEl.style.top = y + 'px';
         this.calloutEl.hidden = false;
-        this.calloutEl.classList.toggle('is-below', y < 108);
+        const calloutThreshold = Math.max(108, this.calloutEl.offsetHeight + 26);
+        this.calloutEl.classList.toggle('is-below', y < calloutThreshold);
         this.calloutEl.classList.toggle('is-teknisi', this.warn);
         if (this.calloutLabelEl) {
             this.calloutLabelEl.textContent = metaFor(this.activeKey).label;
@@ -2900,7 +3185,9 @@ class LaptopViewer {
             this.ensureScene();
             return;
         }
-        const preset = this.cameraPreset(this.activeKey, this.mode);
+        const preset = this.activeAction && this.actionPreset
+            ? this.actionPreset
+            : this.cameraPreset(this.activeKey, this.mode);
         if (this.reducedMotion) {
             this.snapCamera(preset);
             return;
@@ -3121,9 +3408,31 @@ class LaptopViewer {
             if (!INTERNAL.has(partKey)) {
                 continue;
             }
+            if (this.actionPartKey === partKey) {
+                continue;
+            }
             const active = this.mode === 'internal' && partKey === this.activeKey;
             const target = active ? group.userData.explode : group.userData.home;
             group.position.lerp(target, factor);
+        }
+
+        if (this.activeAction) {
+            if (this.actionAppear < 1) {
+                this.actionAppear = Math.min(1, this.actionAppear + dt * 7);
+                const eased = 1 - Math.pow(1 - this.actionAppear, 3);
+                this.activeAction.group.scale.setScalar(0.9 + 0.1 * eased);
+            }
+            if (this.actionState === 'playing') {
+                const elapsed = Math.max(0, (performance.now() - this.actionStartedAt) / 1000);
+                this.actionTime = elapsed;
+                const progress = this.actionDuration > 0
+                    ? Math.min(1, elapsed / this.actionDuration)
+                    : 1;
+                this.activeAction.update(progress, dt);
+                if (progress >= 1) {
+                    this.finishAction();
+                }
+            }
         }
 
         if (this.activeMats.length) {

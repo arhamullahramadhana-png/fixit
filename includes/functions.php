@@ -346,6 +346,114 @@ function solusi_komponen_label(string $kunci): string
     return $meta[$kunci]['label'] ?? $meta['umum']['label'];
 }
 
+/**
+ * Metadata aksi viewer 3D per langkah solusi.
+ *
+ * @return array<string, array{label: string, detail: string, group: string}>
+ */
+function solusi_aksi_meta(): array
+{
+    return [
+        'auto' => ['label' => 'Otomatis', 'detail' => 'Hanya menyorot komponen terkait tanpa animasi tambahan.', 'group' => 'Panduan'],
+        'simpan_kerja' => ['label' => 'Simpan pekerjaan', 'detail' => 'Simpan dokumen dan pekerjaan yang masih terbuka sebelum layar bermasalah.', 'group' => 'Software'],
+        'layar_eksternal' => ['label' => 'Gunakan layar eksternal', 'detail' => 'Sambungkan monitor atau TV sebagai layar sementara untuk memastikan gambar masih keluar.', 'group' => 'Software'],
+        'peringatan' => ['label' => 'Peringatan keselamatan', 'detail' => 'Hentikan tindakan berisiko dan baca peringatan keselamatan sebelum melanjutkan.', 'group' => 'Panduan'],
+        'serah_teknisi' => ['label' => 'Serahkan ke teknisi', 'detail' => 'Serahkan perangkat ke teknisi bila pemeriksaan mandiri sudah mencapai batas aman.', 'group' => 'Panduan'],
+        'lepas_charger_baterai' => ['label' => 'Lepas charger & baterai', 'detail' => 'Lepas charger, lalu keluarkan baterai bila modelnya dapat dilepas.', 'group' => 'Hardware'],
+        'pasang_ram' => ['label' => 'Pasang RAM', 'detail' => 'Buka slot, masukkan modul RAM sampai terkunci, lalu pasang kembali penutup.', 'group' => 'Hardware'],
+        'uji_ram' => ['label' => 'Uji RAM', 'detail' => 'Uji satu modul RAM secara bergantian untuk menemukan modul yang bermasalah.', 'group' => 'Hardware'],
+        'lepas_charger' => ['label' => 'Lepas charger', 'detail' => 'Lepas charger dan tahan tombol power untuk membuang daya sisa.', 'group' => 'Hardware'],
+        'pola_beep' => ['label' => 'Catat pola beep', 'detail' => 'Dengarkan dan catat pola bunyi beep sebagai petunjuk komponen yang gagal.', 'group' => 'Hardware'],
+        'cek_charger' => ['label' => 'Periksa charger', 'detail' => 'Periksa charger, kabel, dan konektor dari kerusakan atau koneksi longgar.', 'group' => 'Hardware'],
+        'power_drain' => ['label' => 'Buang daya sisa', 'detail' => 'Lepas charger, tahan power 30 detik, lalu nyalakan kembali untuk membuang daya statis.', 'group' => 'Hardware'],
+        'charger_resmi' => ['label' => 'Pakai charger resmi', 'detail' => 'Gunakan charger resmi dengan tegangan dan arus sesuai spesifikasi laptop.', 'group' => 'Hardware'],
+        'baterai_kembung' => ['label' => 'Baterai menggembung', 'detail' => 'Hentikan pemakaian bila baterai menggembung; jangan menekan atau menusuk sel.', 'group' => 'Hardware'],
+        'ganti_baterai' => ['label' => 'Ganti baterai', 'detail' => 'Ganti baterai yang rusak dengan baterai baru yang kompatibel.', 'group' => 'Hardware'],
+        'kalibrasi_baterai' => ['label' => 'Kalibrasi baterai', 'detail' => 'Kalibrasi indikator baterai dengan siklus isi penuh dan habiskan secara aman.', 'group' => 'Hardware'],
+        'ganti_charger' => ['label' => 'Ganti charger', 'detail' => 'Ganti charger atau kabel yang rusak dengan unit yang terbukti normal.', 'group' => 'Hardware'],
+        'cek_port_daya' => ['label' => 'Periksa port daya', 'detail' => 'Periksa port daya dari debu, pin bengkok, atau koneksi longgar.', 'group' => 'Hardware'],
+        'ventilasi' => ['label' => 'Perbaiki ventilasi', 'detail' => 'Letakkan laptop di permukaan keras agar ventilasi tidak tertutup.', 'group' => 'Hardware'],
+        'bersihkan_debu' => ['label' => 'Bersihkan debu', 'detail' => 'Bersihkan debu pada kipas dan heatsink dengan udara bertekanan.', 'group' => 'Hardware'],
+        'cooling_pad' => ['label' => 'Pakai cooling pad', 'detail' => 'Gunakan cooling pad untuk membantu aliran udara saat suhu tinggi.', 'group' => 'Hardware'],
+        'thermal_paste' => ['label' => 'Ganti thermal paste', 'detail' => 'Ganti thermal paste yang mengering agar panas tersalur ke heatsink.', 'group' => 'Hardware'],
+        'backup_data' => ['label' => 'Cadangkan data', 'detail' => 'Cadangkan data penting ke media eksternal sebelum drive benar-benar gagal.', 'group' => 'Software'],
+        'hentikan_pemakaian' => ['label' => 'Hentikan pemakaian', 'detail' => 'Hentikan pemakaian saat drive mengeluarkan bunyi klik atau tik berulang.', 'group' => 'Panduan'],
+        'jangan_jatuhkan' => ['label' => 'Jangan dijatuhkan', 'detail' => 'Jangan menjatuhkan atau mengguncang laptop karena drive mekanis mudah rusak.', 'group' => 'Hardware'],
+        'ganti_drive' => ['label' => 'Ganti drive', 'detail' => 'Ganti media penyimpanan yang gagal dan pasang kembali data dari cadangan.', 'group' => 'Hardware'],
+        'safe_mode' => ['label' => 'Masuk Safe Mode', 'detail' => 'Masuk ke Safe Mode untuk mempersempit penyebab masalah sistem.', 'group' => 'Software'],
+        'pulihkan_sistem' => ['label' => 'Pulihkan sistem', 'detail' => 'Pulihkan sistem ke titik pemulihan sebelum masalah muncul.', 'group' => 'Software'],
+        'media_instalasi' => ['label' => 'Siapkan media instalasi', 'detail' => 'Siapkan media instalasi resmi pada USB untuk perbaikan sistem.', 'group' => 'Software'],
+        'instal_ulang' => ['label' => 'Instal ulang sistem', 'detail' => 'Instal ulang sistem operasi setelah data penting dicadangkan.', 'group' => 'Software'],
+        'tutup_tab' => ['label' => 'Tutup tab', 'detail' => 'Tutup tab dan aplikasi peramban yang tidak dipakai untuk meringankan memori.', 'group' => 'Software'],
+        'startup' => ['label' => 'Matikan startup', 'detail' => 'Matikan aplikasi startup yang tidak perlu agar boot lebih ringan.', 'group' => 'Software'],
+        'tambah_ram' => ['label' => 'Tambah RAM', 'detail' => 'Tambahkan RAM bila kapasitas sering penuh saat banyak aplikasi terbuka.', 'group' => 'Hardware'],
+        'mode_pesawat' => ['label' => 'Mode pesawat', 'detail' => 'Aktifkan mode pesawat untuk menguji apakah gangguan berasal dari koneksi nirkabel.', 'group' => 'Software'],
+        'restart_router' => ['label' => 'Restart router', 'detail' => 'Restart router dan tunggu koneksi Wi-Fi tersambung kembali.', 'group' => 'Software'],
+        'driver_wifi' => ['label' => 'Pasang driver Wi-Fi', 'detail' => 'Pasang ulang driver Wi-Fi dari situs resmi produsen.', 'group' => 'Software'],
+        'cek_modul_wifi' => ['label' => 'Periksa modul Wi-Fi', 'detail' => 'Periksa modul Wi-Fi dan konektor antena di dalam perangkat.', 'group' => 'Hardware'],
+        'bersihkan_keyboard' => ['label' => 'Bersihkan keyboard', 'detail' => 'Bersihkan debu dan kotoran di sela tombol keyboard.', 'group' => 'Hardware'],
+        'keyboard_eksternal' => ['label' => 'Keyboard eksternal', 'detail' => 'Gunakan keyboard USB eksternal untuk memastikan keyboard internal bermasalah.', 'group' => 'Hardware'],
+        'cek_konektor_keyboard' => ['label' => 'Periksa konektor keyboard', 'detail' => 'Periksa konektor pita keyboard yang longgar atau terlipat.', 'group' => 'Hardware'],
+        'ganti_keyboard' => ['label' => 'Ganti keyboard', 'detail' => 'Ganti keyboard internal bila tombol sudah tidak merespons.', 'group' => 'Hardware'],
+        'usb_port_lain' => ['label' => 'Coba port USB lain', 'detail' => 'Coba port USB lain untuk memastikan bukan port yang rusak.', 'group' => 'Hardware'],
+        'uji_perangkat_lain' => ['label' => 'Uji perangkat lain', 'detail' => 'Uji perangkat USB lain pada port yang sama untuk membandingkan hasil.', 'group' => 'Hardware'],
+        'driver_usb' => ['label' => 'Pasang driver USB', 'detail' => 'Pasang ulang driver USB dari situs resmi produsen.', 'group' => 'Software'],
+        'scan_antivirus' => ['label' => 'Pindai antivirus', 'detail' => 'Jalankan pemindaian antivirus penuh dan karantina ancaman yang ditemukan.', 'group' => 'Software'],
+        'hapus_ekstensi' => ['label' => 'Hapus ekstensi', 'detail' => 'Hapus ekstensi peramban yang mencurigakan atau tidak dikenal.', 'group' => 'Software'],
+        'update_sistem' => ['label' => 'Update sistem', 'detail' => 'Perbarui sistem operasi dan antivirus ke versi terbaru.', 'group' => 'Software'],
+        'backup_instal_ulang' => ['label' => 'Backup & instal ulang', 'detail' => 'Cadangkan data, lalu instal ulang sistem bila infeksi tidak bisa dibersihkan.', 'group' => 'Software'],
+        'kosongkan_recycle_bin' => ['label' => 'Kosongkan recycle bin', 'detail' => 'Kosongkan recycle bin untuk membebaskan ruang penyimpanan.', 'group' => 'Software'],
+        'hapus_file_besar' => ['label' => 'Hapus file besar', 'detail' => 'Hapus file dan aplikasi besar yang tidak dipakai.', 'group' => 'Software'],
+        'pindah_data' => ['label' => 'Pindahkan data', 'detail' => 'Pindahkan data ke penyimpanan eksternal atau cloud.', 'group' => 'Software'],
+        'ruang_kosong' => ['label' => 'Sisakan ruang kosong', 'detail' => 'Sisakan minimal 15 persen ruang kosong agar sistem tetap stabil.', 'group' => 'Software'],
+    ];
+}
+
+/** Pilihan aksi datar, dipakai untuk validasi dan label. */
+function solusi_aksi_options(): array
+{
+    $opsi = [];
+    foreach (solusi_aksi_meta() as $kunci => $meta) {
+        $opsi[$kunci] = $meta['label'];
+    }
+    return $opsi;
+}
+
+/**
+ * Pilihan aksi untuk form admin, dikelompokkan menjadi optgroup.
+ *
+ * @return array<string, string|array<string, string>>
+ */
+function solusi_aksi_admin_options(): array
+{
+    $opsi = ['auto' => 'Otomatis — hanya sorot komponen'];
+    foreach (solusi_aksi_meta() as $kunci => $meta) {
+        if ($kunci === 'auto') {
+            continue;
+        }
+        $grup = $meta['group'];
+        if (!isset($opsi[$grup]) || !is_array($opsi[$grup])) {
+            $opsi[$grup] = [];
+        }
+        $opsi[$grup][$kunci] = $meta['label'];
+    }
+    return $opsi;
+}
+
+/** Label aksi 3D, dengan cadangan "Otomatis". */
+function solusi_aksi_label(string $kunci): string
+{
+    $meta = solusi_aksi_meta();
+    return $meta[$kunci]['label'] ?? $meta['auto']['label'];
+}
+
+/** Keterangan aksi 3D, dengan cadangan keterangan "Otomatis". */
+function solusi_aksi_detail(string $kunci): string
+{
+    $meta = solusi_aksi_meta();
+    return $meta[$kunci]['detail'] ?? $meta['auto']['detail'];
+}
+
 /** Ikon SVG kategori berdasarkan slug. */
 function category_icon(string $slug): string
 {

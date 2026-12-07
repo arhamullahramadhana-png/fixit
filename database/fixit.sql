@@ -175,6 +175,7 @@ CREATE TABLE solutions (
   urutan INT NOT NULL DEFAULT 1,
   butuh_teknisi TINYINT(1) NOT NULL DEFAULT 0,
   komponen VARCHAR(32) NOT NULL DEFAULT 'umum',
+  aksi VARCHAR(48) NOT NULL DEFAULT 'auto',
   CONSTRAINT fk_solutions_cause FOREIGN KEY (cause_id)
     REFERENCES causes (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -563,6 +564,53 @@ UPDATE solutions SET komponen = CASE urutan
     WHEN 4 THEN 'sistem' ELSE 'keamanan' END
     WHERE cause_id = 14;
 UPDATE solutions SET komponen = 'berkas' WHERE cause_id = 15;
+
+-- Tag aksi viewer 3D untuk setiap langkah solusi.
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'simpan_kerja' WHEN 2 THEN 'layar_eksternal' WHEN 3 THEN 'peringatan' ELSE 'serah_teknisi' END
+    WHERE cause_id = 1;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'lepas_charger_baterai' WHEN 2 THEN 'pasang_ram' WHEN 3 THEN 'uji_ram' ELSE 'serah_teknisi' END
+    WHERE cause_id = 2;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'lepas_charger' WHEN 2 THEN 'pasang_ram' WHEN 3 THEN 'pola_beep' ELSE 'serah_teknisi' END
+    WHERE cause_id = 3;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'cek_charger' WHEN 2 THEN 'power_drain' WHEN 3 THEN 'peringatan' ELSE 'serah_teknisi' END
+    WHERE cause_id = 4;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'charger_resmi' WHEN 2 THEN 'baterai_kembung' WHEN 3 THEN 'ganti_baterai' ELSE 'kalibrasi_baterai' END
+    WHERE cause_id = 5;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'ganti_charger' WHEN 2 THEN 'cek_charger' WHEN 3 THEN 'ganti_charger' ELSE 'cek_port_daya' END
+    WHERE cause_id = 6;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'ventilasi' WHEN 2 THEN 'bersihkan_debu' WHEN 3 THEN 'cooling_pad' ELSE 'thermal_paste' END
+    WHERE cause_id = 7;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'backup_data' WHEN 2 THEN 'hentikan_pemakaian' WHEN 3 THEN 'jangan_jatuhkan' ELSE 'ganti_drive' END
+    WHERE cause_id = 8;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'safe_mode' WHEN 2 THEN 'pulihkan_sistem' WHEN 3 THEN 'media_instalasi' ELSE 'instal_ulang' END
+    WHERE cause_id = 9;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'tutup_tab' WHEN 2 THEN 'startup' ELSE 'tambah_ram' END
+    WHERE cause_id = 10;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'mode_pesawat' WHEN 2 THEN 'restart_router' WHEN 3 THEN 'driver_wifi' ELSE 'cek_modul_wifi' END
+    WHERE cause_id = 11;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'bersihkan_keyboard' WHEN 2 THEN 'keyboard_eksternal' WHEN 3 THEN 'cek_konektor_keyboard' ELSE 'ganti_keyboard' END
+    WHERE cause_id = 12;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'usb_port_lain' WHEN 2 THEN 'uji_perangkat_lain' WHEN 3 THEN 'driver_usb' ELSE 'serah_teknisi' END
+    WHERE cause_id = 13;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'scan_antivirus' WHEN 2 THEN 'hapus_ekstensi' WHEN 3 THEN 'update_sistem' ELSE 'backup_instal_ulang' END
+    WHERE cause_id = 14;
+UPDATE solutions SET aksi = CASE urutan
+    WHEN 1 THEN 'kosongkan_recycle_bin' WHEN 2 THEN 'hapus_file_besar' WHEN 3 THEN 'pindah_data' ELSE 'ruang_kosong' END
+    WHERE cause_id = 15;
 
 INSERT INTO articles (category_id, judul, slug, isi, gambar) VALUES
 (1, 'Panduan Aman Menangani Layar Hitam', 'panduan-aman-menangani-layar-hitam',

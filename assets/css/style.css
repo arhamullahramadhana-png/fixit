@@ -1619,6 +1619,24 @@ hr {
     text-transform: uppercase;
 }
 
+.solusi-3d-callout-text .solusi-3d-callout-aksi {
+    justify-self: start;
+    max-width: 100%;
+    margin-top: .12rem;
+    padding: .1rem .34rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, .14);
+    color: #0e7490;
+    font-size: .56rem;
+    letter-spacing: .04em;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.solusi-3d-callout-text .solusi-3d-callout-aksi[hidden] { display: none; }
+
 .solusi-3d-callout.is-teknisi {
     border-color: #fedf89;
 }
@@ -1794,6 +1812,39 @@ hr {
     color: var(--muted);
     font-size: .82rem;
     line-height: 1.5;
+}
+
+.solusi-3d-action {
+    display: grid;
+    gap: .18rem;
+    margin: 0 0 .45rem;
+    padding: .45rem .55rem;
+    border: 1px solid rgba(34, 211, 238, .22);
+    border-radius: 9px;
+    background: rgba(236, 254, 255, .72);
+}
+
+.solusi-3d-action[hidden] { display: none; }
+
+.solusi-3d-action-label {
+    color: var(--muted);
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.solusi-3d-action-label strong {
+    color: var(--primary-ink);
+    font-size: .72rem;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.solusi-3d-action-detail {
+    color: var(--muted);
+    font-size: .76rem;
+    line-height: 1.45;
 }
 
 .solusi-3d-safety {

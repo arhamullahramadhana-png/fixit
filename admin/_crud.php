@@ -235,9 +235,19 @@ function crud_render_field(array $field, array $row, bool $fromPost): void
                         <option value=""><?= e($field['empty']) ?></option>
                     <?php endif; ?>
                     <?php foreach ($opsi as $value => $teks): ?>
-                        <option value="<?= e((string) $value) ?>" <?= (string) $value === $nilai ? 'selected' : '' ?>>
-                            <?= e((string) $teks) ?>
-                        </option>
+                        <?php if (is_array($teks)): ?>
+                            <optgroup label="<?= e((string) $value) ?>">
+                                <?php foreach ($teks as $subValue => $subTeks): ?>
+                                    <option value="<?= e((string) $subValue) ?>" <?= (string) $subValue === $nilai ? 'selected' : '' ?>>
+                                        <?= e((string) $subTeks) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php else: ?>
+                            <option value="<?= e((string) $value) ?>" <?= (string) $value === $nilai ? 'selected' : '' ?>>
+                                <?= e((string) $teks) ?>
+                            </option>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </select>
             <?php elseif ($tipe === 'file'): ?>

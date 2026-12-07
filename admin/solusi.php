@@ -46,6 +46,14 @@ $crud = [
             'hint' => 'Pilih komponen hardware atau lapisan software yang disorot pada viewer 3D.',
         ],
         [
+            'name' => 'aksi',
+            'label' => 'Aksi viewer 3D',
+            'type' => 'select',
+            'options' => solusi_aksi_admin_options(),
+            'default' => 'auto',
+            'hint' => 'Animasi singkat yang diputar saat langkah ini dipilih. Pilih Otomatis untuk hanya menyorot komponen.',
+        ],
+        [
             'name' => 'butuh_teknisi',
             'label' => 'Langkah ini sebaiknya dilakukan teknisi',
             'type' => 'checkbox',
@@ -59,6 +67,7 @@ $crud = [
         ['label' => 'Penyebab', 'value' => fn (array $r): string => ($r['kode_penyebab'] ?? '-') . ' - ' . ($r['nama_penyebab'] ?? '-')],
         ['label' => 'Langkah', 'value' => fn (array $r): string => excerpt($r['langkah'], 80)],
         ['label' => 'Komponen', 'value' => fn (array $r): string => solusi_komponen_label((string) ($r['komponen'] ?? 'umum'))],
+        ['label' => 'Aksi 3D', 'value' => fn (array $r): string => solusi_aksi_label((string) ($r['aksi'] ?? 'auto'))],
         ['label' => 'Urutan', 'value' => fn (array $r): string => (string) $r['urutan']],
         ['label' => 'Teknisi', 'value' => fn (array $r): string => (int) $r['butuh_teknisi'] === 1 ? 'Ya' : 'Tidak'],
     ],
