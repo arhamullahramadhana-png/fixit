@@ -2,15 +2,36 @@
 (function () {
     'use strict';
 
-    // Navigasi seluler
-    var navToggle = document.querySelector('[data-nav-toggle]');
-    var nav = document.getElementById('site-nav');
-    if (navToggle && nav) {
-        navToggle.addEventListener('click', function () {
-            var open = nav.classList.toggle('is-open');
+    // Navigasi seluler (menu situs & panel admin)
+    document.querySelectorAll('[data-nav-toggle]').forEach(function (navToggle) {
+        var targetId = navToggle.getAttribute('aria-controls');
+        var nav = (targetId && document.getElementById(targetId)) || document.getElementById('site-nav');
+        if (!nav) {
+            return;
+        }
+
+        function setOpen(open) {
+            nav.classList.toggle('is-open', open);
             navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        navToggle.addEventListener('click', function () {
+            setOpen(!nav.classList.contains('is-open'));
         });
-    }
+
+        nav.addEventListener('click', function (event) {
+            if (event.target.closest('a')) {
+                setOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+                setOpen(false);
+                navToggle.focus();
+            }
+        });
+    });
 
     // Tutup pesan flash
     document.querySelectorAll('[data-flash-close]').forEach(function (button) {

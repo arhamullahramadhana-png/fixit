@@ -50,33 +50,41 @@ function admin_header(string $title, string $active, string $subtitle = '', stri
 <body>
 <div class="admin-shell">
     <aside class="admin-sidebar">
-        <a class="brand" href="<?= url('/admin/index.php') ?>">
-            <span class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-.7-.7-2.7 2.7-2.7z"/>
-                </svg>
-            </span>
-            <span class="brand-text">FIXIT<small>Panel admin</small></span>
-        </a>
+        <div class="admin-sidebar-head">
+            <a class="brand" href="<?= url('/admin/index.php') ?>">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-.7-.7-2.7 2.7-2.7z"/>
+                    </svg>
+                </span>
+                <span class="brand-text">FIXIT<small>Panel admin</small></span>
+            </a>
+            <button class="nav-toggle admin-nav-toggle" type="button" aria-expanded="false" aria-controls="admin-nav" data-nav-toggle>
+                <span class="sr-only">Buka menu admin</span>
+                <span></span><span></span><span></span>
+            </button>
+        </div>
 
-        <span class="sidebar-label">Basis pengetahuan</span>
-        <nav class="sidebar-nav" aria-label="Navigasi admin">
-            <?php foreach ($menu as [$file, $ikon, $label]): ?>
-                <a class="sidebar-link<?= $active === $file ? ' is-active' : '' ?>" href="<?= url('/admin/' . $file) ?>">
-                    <?= admin_icon($ikon) ?>
-                    <span><?= e($label) ?></span>
-                </a>
-            <?php endforeach; ?>
-        </nav>
+        <div class="admin-nav-panel" id="admin-nav">
+            <span class="sidebar-label">Basis pengetahuan</span>
+            <nav class="sidebar-nav" aria-label="Navigasi admin">
+                <?php foreach ($menu as [$file, $ikon, $label]): ?>
+                    <a class="sidebar-link<?= $active === $file ? ' is-active' : '' ?>" href="<?= url('/admin/' . $file) ?>">
+                        <?= admin_icon($ikon) ?>
+                        <span><?= e($label) ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
 
-        <div class="sidebar-foot">
-            <a class="sidebar-link" href="<?= url('/index.php') ?>"><?= admin_icon('situs') ?><span>Lihat situs</span></a>
-            <form method="post" action="<?= url('/pages/logout.php') ?>">
-                <?= csrf_field() ?>
-                <button type="submit" class="sidebar-link" style="width:100%;border:0;background:none;cursor:pointer;text-align:left">
-                    <?= admin_icon('keluar') ?><span>Keluar</span>
-                </button>
-            </form>
+            <div class="sidebar-foot">
+                <a class="sidebar-link" href="<?= url('/index.php') ?>"><?= admin_icon('situs') ?><span>Lihat situs</span></a>
+                <form method="post" action="<?= url('/pages/logout.php') ?>">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="sidebar-link">
+                        <?= admin_icon('keluar') ?><span>Keluar</span>
+                    </button>
+                </form>
+            </div>
         </div>
     </aside>
 
@@ -101,7 +109,7 @@ function admin_header(string $title, string $active, string $subtitle = '', stri
                 <?php endif; ?>
             </div>
             <?= $actions ?>
-            <span class="user-chip" style="margin-left:auto">
+            <span class="user-chip">
                 <span class="user-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($pengguna['nama'] ?? 'A', 0, 1))) ?></span>
                 <span class="user-name"><?= e($pengguna['nama'] ?? 'Admin') ?></span>
             </span>
